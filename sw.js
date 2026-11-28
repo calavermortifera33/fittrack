@@ -2,7 +2,7 @@
 // para que abra rápido y funcione aunque no haya internet.
 // Cuando cambies index.html, sube este número (v1 -> v2) para que los móviles
 // descarguen la versión nueva.
-const VERSION = 'fittrack-v79';
+const VERSION = 'fittrack-v80';
 
 const ARCHIVOS_APP = [
   './',
@@ -10,7 +10,8 @@ const ARCHIVOS_APP = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/icon-maskable-512.png'
 ];
 
 // Librerías externas que también guardamos para usar sin conexión.
@@ -23,6 +24,18 @@ self.addEventListener('install', evento => {
   evento.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     await cache.addAll(ARCHIVOS_APP);
+    // NUEVO v80: conservamos lo que ya estaba descargado de fuera (librerías, modelos de IA)
+    // para que la app siga funcionando sin conexión después de actualizarse.
+    try {
+      for (const nombre of (await caches.keys()).filter(n => n !== VERSION)) {
+        const vieja = await caches.open(nombre);
+        for (const peticion of await vieja.keys()) {
+          if (new URL(peticion.url).origin === self.location.origin) continue;
+          const r = await vieja.match(peticion);
+          if (r) await cache.put(peticion, r);
+        }
+      }
+    } catch (e) { /* no pasa nada */ }
     // Las librerías externas se guardan "como vengan" (si fallan, no pasa nada).
     await Promise.all(LIBRERIAS.map(url =>
       fetch(url, { mode: 'no-cors' }).then(r => cache.put(url, r)).catch(() => {})

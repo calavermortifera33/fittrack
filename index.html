@@ -585,6 +585,14 @@
     html body .foto-eti { position: absolute; top: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; background: rgba(2, 6, 23, 0.72); pointer-events: none; }
     html body .foto-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     html body .foto-lado .foto-comp { aspect-ratio: 3 / 4; max-height: 40vh; }
+    /* NUEVO v80: proteína por tomas */
+    html body .toma { display: flex; flex-direction: column; align-items: center; padding: 2px 0; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+    html body .toma b { font-size: 12px; line-height: 1.15; color: #f1f5f9; }
+    html body .toma span { font-size: 9.5px; line-height: 1.1; color: #94a3b8; }
+    html body .toma.toma-ok { border-color: rgba(52, 211, 153, 0.55); }
+    html body .toma.toma-ok b { color: #6ee7b7; }
+    html body .toma.toma-poco b { color: #fcd34d; }
+    html body .toma.toma-nada b, html body .toma.toma-pendiente b { color: #64748b; }
     /* NUEVO v79: carga por músculo */
     html body .musculo { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 2px 0 4px; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
     html body .musculo b { font-size: 12px; line-height: 1.1; color: #f1f5f9; }
@@ -1129,6 +1137,11 @@
         <button onclick="recordatoriosAlCalendario()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">📅 Al calendario</button>
       </div>
       <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
+    </div>
+    <!-- NUEVO v80: MODO SIN CONEXIÓN. Descarga ya las librerías para que todo funcione sin internet. -->
+    <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
+      <span id="offline-estado" class="min-w-0 flex-1 text-slate-400 leading-tight">📴 Sin conexión: comprobando…</span>
+      <button id="offline-boton" onclick="prepararSinConexion()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">📥 Preparar</button>
     </div>
     </details>
     <!-- NUEVO: COMBUSTIBLE Y RENDIMIENTO: agua, kcal y proteína del día + tu patrón personal -->
@@ -1878,10 +1891,13 @@
     const state = cargarDatos();
 
     function saveState() {
+      // NUEVO v80: a las comidas nuevas de HOY les ponemos la hora (para ver la proteína por tomas)
+      try { const d = hoy(), ahora = Date.now(); state.foods.forEach(f => { if (f && !f.createdAt && f.date === d && saveState.listo) f.createdAt = ahora; }); } catch (e) { /* nada */ }
       guardar('ft4_foods', state.foods);
       guardar('ft4_workouts', state.workouts);
     }
     saveState(); // guarda ya los datos migrados
+    saveState.listo = true;   // NUEVO v80: desde aquí, las comidas nuevas llevan hora
 
     // ---------- MIS OBJETIVOS ----------
     // Copia los objetivos actuales en las casillas del panel "Mis objetivos".
@@ -4746,6 +4762,85 @@
       return ` · ➡ Ahora: ${sig}`;
     }
 
+    // ---------- NUEVO v80: MODO SIN CONEXIÓN Y ACCESOS DIRECTOS ----------
+    // Todo tu registro funciona sin internet (los datos viven en el móvil). Lo único que viene
+    // de fuera son las librerías (cámara, lectores, IA): con "📥 Preparar" quedan guardadas.
+    // Necesitan internet siempre: buscar productos en Open Food Facts y la música.
+    const LIBRERIAS_OFFLINE = [
+      'https://cdn.tailwindcss.com',
+      'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+      'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js',
+      'https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+      'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+      'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+      'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js',
+      'https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js',
+      'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js'
+    ];
+    function toastApp(texto) {
+      try {
+        let t = document.getElementById('aviso-app');
+        if (!t) {
+          t = document.createElement('div');
+          t.id = 'aviso-app'; t.className = 'rec-toast'; t.setAttribute('role', 'status');
+          t.onclick = () => t.classList.remove('visible');
+          document.body.appendChild(t);
+        }
+        t.textContent = texto;
+        t.classList.add('visible');
+        clearTimeout(t._fuera); t._fuera = setTimeout(() => t.classList.remove('visible'), 4500);
+      } catch (e) { /* nada */ }
+    }
+    async function estadoSinConexion() {
+      const el = document.getElementById('offline-estado'), bt = document.getElementById('offline-boton');
+      if (!el) return;
+      try {
+        if (!('caches' in window) || !navigator.serviceWorker) { el.textContent = '📴 Este navegador no guarda la app sin conexión.'; bt.classList.add('hidden'); return; }
+        let n = 0;
+        for (const u of LIBRERIAS_OFFLINE) { if (await caches.match(u)) n++; }
+        const listo = n === LIBRERIAS_OFFLINE.length;
+        el.textContent = listo ? '📴 Sin conexión: todo listo ✓' : `📴 Sin conexión: tus datos sí; cámara/IA ${n}/${LIBRERIAS_OFFLINE.length}`;
+        el.className = 'min-w-0 flex-1 leading-tight ' + (listo ? 'text-emerald-400' : 'text-slate-400');
+        bt.classList.toggle('hidden', listo);
+      } catch (e) { el.textContent = '📴 Sin conexión: tus datos siempre funcionan.'; }
+    }
+    async function prepararSinConexion() {
+      const el = document.getElementById('offline-estado');
+      if (!navigator.onLine) { el.textContent = 'Necesitas internet una vez para descargarlo.'; return; }
+      el.textContent = '📥 Descargando (unos MB, una sola vez)…';
+      try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.ready;
+        const cache = await caches.open((reg && reg.active && (await caches.keys()).find(k => k.startsWith('fittrack-'))) || 'fittrack-extra');
+        await Promise.all(LIBRERIAS_OFFLINE.map(async u => {
+          try { if (!(await caches.match(u))) cache.put(u, await fetch(u, { mode: 'no-cors' })); } catch (e) { /* esa no */ }
+        }));
+        try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* nada */ }
+      } catch (e) { /* nada */ }
+      await estadoSinConexion();
+    }
+    window.addEventListener('offline', () => toastApp('📴 Sin conexión: puedes seguir apuntando todo; se guarda en tu móvil.'));
+    window.addEventListener('online', () => toastApp('📶 Conexión recuperada.'));
+    setTimeout(() => { try { estadoSinConexion(); } catch (e) { /* nada */ } }, 2500);
+    // Accesos directos (mantén pulsado el icono de la app): ?accion=comida | entreno | agua | progreso
+    function abrirAccesoDirecto() {
+      try {
+        const accion = new URLSearchParams(location.search).get('accion');
+        if (!accion) return;
+        history.replaceState(null, '', location.pathname);
+        document.getElementById('fecha-input').value = hoy();
+        render();
+        if (accion === 'comida') { mostrarPestana('nutri'); setTimeout(() => { try { document.getElementById('alimento-select').focus(); } catch (e) { /* nada */ } }, 300); }
+        else if (accion === 'agua') { mostrarPestana('nutri'); sumarAgua(250); toastApp('💧 +250 ml de agua apuntados.'); }
+        else if (accion === 'entreno') { mostrarPestana('entreno'); setTimeout(() => { try { document.getElementById('ejercicio-select').scrollIntoView({ block: 'center' }); } catch (e) { /* nada */ } }, 300); }
+        else if (accion === 'progreso') {
+          mostrarPestana('entreno');
+          const d = document.getElementById('records-personales');
+          d.open = true; pintarEvolucion();
+          setTimeout(() => d.scrollIntoView({ block: 'start' }), 300);
+        }
+      } catch (e) { /* nada */ }
+    }
+
     // ---------- NUEVO v69: MODO GIMNASIO ----------
     // 1) La pantalla no se apaga mientras corre el descanso o la cámara de la IA (Wake Lock).
     // 2) Pitidos 3·2·1 al final del descanso y un doble pitido al terminar (si la voz está activada).
@@ -5196,6 +5291,7 @@
         else if (pctK < 40 && !entrenos) estado = 'Poca energía para entrenar fuerte: come algo antes.';
         else estado = entrenos ? 'Buen combustible para recuperar.' : 'Buen combustible para entrenar.';
         caja.appendChild(linea(`🔥 ${Math.round(t.kcal)}/${TARGETS.kcal} kcal (${pctK} %) · 🥩 P ${Math.round(t.p)}/${TARGETS.p} g (${pctP} %) · ${estado}`));
+        try { const duro = textoDiaDuro(analisisDia(fecha)); if (duro) caja.appendChild(linea(duro, 'text-amber-300')); } catch (e) { /* nada */ }   // NUEVO v80
 
         // 3) Patrón personal (mínimo 3 días con entreno)
         const dias = rendimientoPorDia().map(d => {
@@ -5465,9 +5561,70 @@
       return { modo, r, entrenado, opciones, texto: textos[modo] };
     }
 
+    // ---------- NUEVO v80: PROTEÍNA REPARTIDA Y DÍAS DUROS ----------
+    // Tomas por hora: desayuno (<11 h), comida (11–16), merienda (16–19), cena (≥19).
+    // Lo ideal: 3–4 tomas de unos 25–40 g de proteína. Las comidas sin hora (antiguas) cuentan aparte.
+    const TOMAS = [
+      { id: 'desayuno', nombre: 'Desayuno', corto: 'Desay.', hasta: 11 },
+      { id: 'comida', nombre: 'Comida', corto: 'Comida', hasta: 16 },
+      { id: 'merienda', nombre: 'Merienda', corto: 'Merien.', hasta: 19 },
+      { id: 'cena', nombre: 'Cena', corto: 'Cena', hasta: 24 }
+    ];
+    function seriesDelDia(fecha) { return state.workouts.filter(w => w.date === fecha).reduce((a, w) => a + (w.sets || 0), 0); }
+    function analisisDia(fecha) {
+      const comidas = state.foods.filter(f => f.date === fecha);
+      const tomas = {}; TOMAS.forEach(t => { tomas[t.id] = 0; });
+      let sinHora = 0;
+      comidas.forEach(f => {
+        if (!f.createdAt) { sinHora += f.p || 0; return; }
+        const h = new Date(f.createdAt).getHours();
+        tomas[TOMAS.find(t => h < t.hasta).id] += f.p || 0;
+      });
+      const porToma = Math.max(20, Math.min(40, Math.round(TARGETS.p / 4)));
+      const totalP = comidas.reduce((a, f) => a + (f.p || 0), 0);
+      const kcal = comidas.reduce((a, f) => a + (f.kcal || 0), 0);
+      // Día duro: muchas series hoy (≥15, o ≥30 % más que tu media de días con entreno, mínimo 10)
+      const series = seriesDelDia(fecha);
+      const dias = {}; state.workouts.forEach(w => { if (w.date < fecha && w.date >= diaRestar(fecha, 28)) dias[w.date] = (dias[w.date] || 0) + (w.sets || 0); });
+      const vals = Object.values(dias);
+      const media = vals.length >= 3 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      const diaDuro = series >= 15 || (media && series >= 10 && series >= media * 1.3);
+      const extraKcal = diaDuro ? Math.round(Math.min(400, series * 12) / 50) * 50 : 0;   // ~12 kcal por serie, máx. +400
+      const objetivoKcal = TARGETS.kcal + extraKcal;
+      return { tomas, sinHora, porToma, totalP, kcal, series, diaDuro, extraKcal, objetivoKcal, faltanKcal: Math.max(0, Math.round(objetivoKcal - kcal)) };
+    }
+    function diaRestar(fecha, n) { let x = fecha; for (let i = 0; i < n; i++) x = diaAnterior(x); return x; }
+    function htmlProteinaTomas(a, fecha) {
+      const esHoy = fecha === hoy(), hora = new Date().getHours();
+      const celdas = TOMAS.map(t => {
+        const g = Math.round(a.tomas[t.id]);
+        const pasada = !esHoy || hora >= t.hasta;
+        const estado = g >= a.porToma ? 'ok' : g > 0 ? 'poco' : pasada ? 'nada' : 'pendiente';
+        return `<div class="toma toma-${estado}" title="${t.nombre}: ${g} g de proteína (ideal ${a.porToma} g o más)"><b>${g || (estado === 'pendiente' ? '·' : 0)}</b><span>${t.corto}</span></div>`;
+      }).join('');
+      let consejo = '';
+      const faltaP = Math.max(0, Math.round(TARGETS.p - a.totalP));
+      const pendientes = esHoy ? TOMAS.filter(t => hora < t.hasta).length : 0;
+      if (faltaP > 0 && pendientes && faltaP / pendientes > 50) {
+        consejo = `Te faltan ${faltaP} g: mete ~40 g en la próxima toma y mañana repártelo mejor (~${a.porToma} g en cada una).`;
+      } else if (faltaP > 0 && pendientes) {
+        const tomasN = Math.max(1, Math.min(pendientes, Math.ceil(faltaP / 40)));
+        consejo = `Te faltan ${faltaP} g de proteína: ${tomasN > 1 ? `${tomasN} tomas de ~${Math.round(faltaP / tomasN)} g` : `una toma de ~${faltaP} g`}.`;
+      } else if (faltaP <= 0) consejo = '✓ Proteína del día cubierta.';
+      return `<div class="flex items-center gap-1.5"><span class="text-[10.5px] text-slate-500 shrink-0">🥩 Proteína por tomas</span><span class="text-[10.5px] text-slate-500 truncate">${a.sinHora ? `· ${Math.round(a.sinHora)} g sin hora` : ''}</span></div>
+        <div class="grid grid-cols-4 gap-1">${celdas}</div>
+        ${consejo ? `<p class="text-[11px] text-slate-400 leading-tight">${escaparHTML(consejo)}</p>` : ''}`;
+    }
+    function textoDiaDuro(a) {
+      if (!a.diaDuro || a.faltanKcal < 150) return '';
+      return `⚡ Día duro (${a.series} series): hoy te tocan ~${a.objetivoKcal} kcal (+${a.extraKcal}). Te faltan ${a.faltanKcal}: suma carbohidratos y proteína para recuperar.`;
+    }
+
     function pintarQueComoAhora() {
       const caja = document.getElementById('que-como-ahora');
       if (!caja) return;
+      let a = null;
+      try { a = analisisDia(fechaSeleccionada()); } catch (e) { a = null; }
       try {
         const s = calcularSugerencias(fechaSeleccionada());
         sugerenciasActuales = s.opciones;
@@ -5481,9 +5638,16 @@
               class="mini shrink-0 h-8 px-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs">＋</button>
           </li>`;
         }).join('');
-        caja.innerHTML = `<p class="text-xs font-semibold text-slate-200">🍽️ ¿Qué como ahora?</p>
+        const duro = a ? textoDiaDuro(a) : '';
+        caja.innerHTML = `${duro ? `<p class="text-[11px] text-amber-300 leading-tight">${escaparHTML(duro)}</p>` : ''}
+          <p class="text-xs font-semibold text-slate-200">🍽️ ¿Qué como ahora?</p>
           <p class="text-[11px] text-slate-400">${escaparHTML(s.texto)}</p>
-          ${filas ? `<ul class="space-y-1 text-[11px]">${filas}</ul>` : ''}`;
+          ${filas ? `<ul class="space-y-1 text-[11px]">${filas}</ul>` : ''}
+          ${a ? htmlProteinaTomas(a, fechaSeleccionada()) : ''}`;
+        // Dato de la cajita: avisa sin abrirla si es un día duro y vas corto
+        const r = document.getElementById('que-como-resumen');
+        const tarde = fechaSeleccionada() !== hoy() || new Date().getHours() >= 17;   // no agobiamos por la mañana
+        if (r) r.textContent = duro && tarde ? `⚡ faltan ${a.faltanKcal} kcal` : 'ideas para hoy';
       } catch (e) {
         caja.textContent = '🍽️ No se pudo calcular una sugerencia ahora mismo.';
       }
@@ -6370,6 +6534,7 @@
     rellenarFormularioObjetivos();
     actualizarFormularioEjercicio();
     render();
+    setTimeout(abrirAccesoDirecto, 0);   // NUEVO v80: accesos directos del icono
 
     // ---------- NUEVO: COPIA DE SEGURIDAD ----------
     // ---------- NUEVO v62: MÚSICA PARA ENTRENAR (YouTube / YouTube Music) ----------
