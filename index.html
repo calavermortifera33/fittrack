@@ -546,6 +546,15 @@
     html body #ultimo-registro .nota-con { background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); }
     html body #ultimo-registro .nota-linea { color: #fcd34d; font-size: 11px; background: none; border: 0; padding: 0; }
     html body .widget-registro #nota-editor:not(.hidden) { display: flex; }
+    /* NUEVO v67: semáforo de progresión (3 luces + etiqueta) */
+    html body .semaforo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.4rem 0 0.25rem; height: 1.15rem; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.10); font-size: 10.5px; line-height: 1; }
+    html body .semaforo .luces { display: inline-flex; gap: 2px; }
+    html body .semaforo .luz { width: 7px; height: 7px; border-radius: 50%; display: inline-block; opacity: 0.22; }
+    html body .semaforo .luz-rojo { background: #f43f5e; } html body .semaforo .luz-ambar { background: #fbbf24; } html body .semaforo .luz-verde { background: #34d399; }
+    html body .semaforo .luz.encendida { opacity: 1; box-shadow: 0 0 6px currentColor; }
+    html body .semaforo .luz-rojo.encendida { box-shadow: 0 0 6px #f43f5e; } html body .semaforo .luz-ambar.encendida { box-shadow: 0 0 6px #fbbf24; } html body .semaforo .luz-verde.encendida { box-shadow: 0 0 6px #34d399; }
+    html body .sem-verde b { color: #6ee7b7; } html body .sem-ambar b { color: #fcd34d; } html body .sem-rojo b { color: #fda4af; } html body .sem-gris b { color: #94a3b8; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -3059,6 +3068,27 @@
         return new Date(a, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
       } catch (e) { return fechaTexto; }
     }
+    // NUEVO v67: SEMÁFORO DE PROGRESIÓN. Compara tu último registro con el rango del ejercicio:
+    // verde = toca subir peso (o dificultad), ámbar = suma reps, rojo = asentar, gris = empezar.
+    function semaforoProgresion(ex, ultimo) {
+      try {
+        if (!ex || !ultimo) return { luz: 'gris', texto: 'Empezar', tip: 'Aún no hay registros: apunta tu primera serie.' };
+        const conCarga = ex.modality === 'pesas' || ex.modality === 'lastrada';
+        const diaMalo = ['cansado', 'agujetas'].includes(sensacionDe(fechaSeleccionada()));
+        if (ultimo.reps >= ex.maxReps) {
+          if (diaMalo) return { luz: 'ambar', texto: 'Mantén hoy', tip: `Tocaba subir, pero hoy es un día flojo: mantén y súbelo el próximo día bueno.` };
+          return { luz: 'verde', texto: conCarga ? 'Sube peso' : 'Sube nivel',
+            tip: `Llegaste al tope de ${ex.maxReps} reps: ${conCarga ? `sube ${ex.stepKg} kg y vuelve a ${ex.minReps} reps` : (ex.nextVariant || 'pasa a una variante más difícil')}.` };
+        }
+        if (ultimo.reps >= ex.minReps) return { luz: 'ambar', texto: 'Suma reps', tip: `Dentro del rango (${ex.minReps}–${ex.maxReps}): misma carga y busca ${ultimo.reps + 1} reps.` };
+        return { luz: 'rojo', texto: 'Asentar', tip: `Por debajo de ${ex.minReps} reps: mantén la carga (o bájala) hasta llegar al rango con buena técnica.` };
+      } catch (e) { return { luz: 'gris', texto: '—', tip: '' }; }
+    }
+    function htmlSemaforo(sem) {
+      const luces = ['rojo', 'ambar', 'verde'].map(l => `<i class="luz luz-${l}${sem.luz === l ? ' encendida' : ''}"></i>`).join('');
+      return `<span class="semaforo shrink-0 sem-${sem.luz}" title="${escaparHTML(sem.tip)}"><span class="luces" aria-hidden="true">${luces}</span><b>${escaparHTML(sem.texto)}</b></span>`;
+    }
+
     function mostrarUltimoRegistro() {
       const exKey = document.getElementById('ejercicio-select').value;
       const ex = EXERCISE_DB[exKey];
@@ -3074,7 +3104,7 @@
 
       if (!ultimo) {
         caja.innerHTML = `<div class="ultima-marca rounded-xl px-2.5 py-1 leading-snug min-w-0">
-          <div class="flex items-center gap-2 min-w-0"><span class="min-w-0 flex-1 truncate text-slate-500">Aún no hay registros de este ejercicio.</span>${botonNota}</div>
+          <div class="flex items-center gap-2 min-w-0">${htmlSemaforo(semaforoProgresion(ex, null))}<span class="min-w-0 flex-1 truncate text-slate-500">Aún no hay registros de este ejercicio.</span>${botonNota}</div>
           ${nota ? `<div class="flex items-center gap-2 min-w-0">${lineaNota}</div>` : ''}
         </div>`;
         return;
@@ -3087,7 +3117,8 @@
           ${botonNota}
         </div>
         <div class="flex items-center gap-2 min-w-0">
-          <span class="shrink-0 text-emerald-400 font-semibold" title="${escaparHTML(prog.tip)}">→ ${escaparHTML(prog.badge)}</span>
+          ${htmlSemaforo(semaforoProgresion(ex, ultimo))}
+          <span class="${nota ? 'shrink-0 max-w-[40%]' : 'min-w-0 flex-1'} truncate text-slate-400" title="${escaparHTML(prog.tip)}">${escaparHTML(prog.badge)}</span>
           ${lineaNota}
         </div>
       </div>`;
