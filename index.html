@@ -437,6 +437,23 @@
     /* Campos: cristal suave con bordes amplios */
     html body input:not([type="file"]), html body select { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); }
     html body #cajitas-copia { margin-top: 0.75rem; }
+    /* NUEVO: el MISMO trasluz luminoso de los bloques grandes (Escanear / Radar) en todas las
+       cajitas, campos y bloques: celeste en Nutrición, verde menta en Entreno. */
+    #seccion-nutri .cajitas > details,
+    #seccion-nutri #bloque-macros, #seccion-nutri #bloque-agua.bloque-oscuro, #seccion-nutri #bloque-anadir > .bloque-oscuro {
+      background: linear-gradient(155deg, rgba(125, 211, 252, 0.22), rgba(20, 26, 38, 0.40) 60%);
+      border-color: rgba(186, 230, 253, 0.28);
+    }
+    #seccion-entreno .cajitas > details, #seccion-entreno .widget-registro .caja-campo {
+      background: linear-gradient(155deg, rgba(110, 231, 183, 0.22), rgba(20, 26, 38, 0.40) 60%);
+      border-color: rgba(167, 243, 208, 0.28);
+    }
+    #seccion-nutri .cajitas > details:hover { background: linear-gradient(155deg, rgba(125, 211, 252, 0.30), rgba(20, 26, 38, 0.45) 60%); }
+    #seccion-entreno .cajitas > details:hover { background: linear-gradient(155deg, rgba(110, 231, 183, 0.30), rgba(20, 26, 38, 0.45) 60%); }
+    /* Abiertas: mismo trasluz + borde de acento iluminado */
+    #seccion-nutri .cajitas > details[open] { border-color: rgba(125, 211, 252, 0.55); }
+    #seccion-entreno .cajitas > details[open] { border-color: rgba(110, 231, 183, 0.55); }
+    #seccion-entreno .widget-registro .caja-campo:focus-within { border-color: rgba(110, 231, 183, 0.6); }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
