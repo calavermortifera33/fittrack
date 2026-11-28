@@ -2,7 +2,7 @@
 // para que abra rápido y funcione aunque no haya internet.
 // Cuando cambies index.html, sube este número (v1 -> v2) para que los móviles
 // descarguen la versión nueva.
-const VERSION = 'fittrack-v75';
+const VERSION = 'fittrack-v76';
 
 const ARCHIVOS_APP = [
   './',
@@ -69,4 +69,14 @@ self.addEventListener('fetch', evento => {
       return r;
     }))
   );
+});
+
+// NUEVO v76: al tocar un recordatorio, abrimos (o traemos al frente) la app.
+self.addEventListener('notificationclick', evento => {
+  evento.notification.close();
+  evento.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const v of ventanas) { if ('focus' in v) return v.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow('./');
+  })());
 });

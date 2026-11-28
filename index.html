@@ -583,6 +583,21 @@
     html body .rutina-chip.hecho { color: #6ee7b7; }
     /* NUEVO v75: botón Pasar a otro móvil */
     html body .boton-pasar { background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(52, 211, 153, 0.85)); color: #04121f; border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 0 12px rgba(56, 189, 248, 0.25); }
+    /* NUEVO v76: recordatorios */
+    html body .rec-caja { margin-top: 0.4rem; padding: 0.4rem 0.5rem; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.8rem; }
+    html body .rec-caja.rec-apagado > :not(:first-child):not(:last-child) { opacity: 0.6; }
+    html body .rec-hora { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0.6rem; padding: 0.2rem 0.3rem; font-size: 12px; color: #e2e8f0; min-width: 0; width: 100%; color-scheme: dark; }
+    html body .rec-hora.w-auto { width: auto; }
+    html body #rec-entreno-hora { width: 6.5rem; flex-shrink: 0; }
+    html body #recordatorios label { white-space: nowrap; }
+    html body .rec-check { width: 16px; height: 16px; accent-color: #34d399; }
+    html body .rec-on { background: rgba(52, 211, 153, 0.25); border: 1px solid rgba(110, 231, 183, 0.65); color: #ecfdf5; }
+    html body .rec-dia-on { background: rgba(52, 211, 153, 0.22); border: 1px solid rgba(110, 231, 183, 0.6); color: #ecfdf5; font-weight: 700; }
+    html body .rec-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 0.6rem); transform: translate(-50%, -150%); z-index: 70;
+      width: min(92vw, 26rem); padding: 0.55rem 0.8rem; border-radius: 0.9rem; font-size: 13px; font-weight: 600; color: #f8fafc; text-align: center;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(110, 231, 183, 0.5); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: transform .35s ease; }
+    html body .rec-toast.visible { transform: translate(-50%, 0); }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -1023,6 +1038,36 @@
       <!-- NUEVO: voz para los ánimos (activada por defecto; un toque la apaga) -->
       <button id="btn-voz" onclick="alternarVoz()" title="Leer los ánimos en voz alta (🔊 activada / 🔇 desactivada)" aria-pressed="true"
         class="shrink-0 bg-slate-800 border border-slate-700 hover:bg-slate-700 px-2.5 py-1 rounded-xl text-xs whitespace-nowrap">🔊 Voz</button>
+    </div>
+    <!-- NUEVO v76: RECORDATORIOS (comer, agua y entrenar) -->
+    <div id="recordatorios" class="rec-caja space-y-1 text-[11px]">
+      <div class="flex items-center justify-between gap-2">
+        <b class="text-slate-100">⏰ Recordatorios</b>
+        <button id="rec-activar" onclick="alternarRecordatorios()" aria-pressed="false" class="mini h-7 px-3 rounded-full text-[11px] font-semibold">Apagados</button>
+      </div>
+      <label class="flex items-center gap-1.5"><input id="rec-comer" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🍽️ Comer</label>
+      <div class="grid grid-cols-3 gap-1">
+        <input id="rec-comer-1" type="time" value="09:00" onchange="guardarRecordatorios()" class="rec-hora" />
+        <input id="rec-comer-2" type="time" value="14:00" onchange="guardarRecordatorios()" class="rec-hora" />
+        <input id="rec-comer-3" type="time" value="21:00" onchange="guardarRecordatorios()" class="rec-hora" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-agua" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 💧 Agua cada</label>
+        <select id="rec-agua-cada" onchange="guardarRecordatorios()" class="rec-hora w-auto">
+          <option value="60">1 h</option><option value="90">1 h 30</option><option value="120" selected>2 h</option><option value="180">3 h</option>
+        </select>
+        <span class="text-slate-500 whitespace-nowrap">9–21 h</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-entreno" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🏋️ Entrenar a las</label>
+        <input id="rec-entreno-hora" type="time" value="19:00" onchange="guardarRecordatorios()" class="rec-hora w-[5.5rem]" />
+      </div>
+      <div id="rec-dias" class="grid grid-cols-7 gap-1"></div>
+      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+        <button onclick="probarRecordatorio()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">🔔 Probar aviso</button>
+        <button onclick="recordatoriosAlCalendario()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">📅 Al calendario</button>
+      </div>
+      <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
     </div>
     </details>
     <!-- NUEVO: COMBUSTIBLE Y RENDIMIENTO: agua, kcal y proteína del día + tu patrón personal -->
@@ -4422,13 +4467,173 @@
       if (valor) animar('saludo');
     }
     // NUEVO: resumen del desplegable de ajustes (ej. "👤 Jhovanny · 🔊 Voz")
+
+    // ---------- NUEVO v76: RECORDATORIOS ----------
+    // 'ft4_reminders' = { activo, comer: { on, horas: [...] }, agua: { on, cada }, entreno: { on, hora, dias: [0-6] } }
+    // Avisan con notificación del sistema mientras la app está abierta o en segundo plano reciente.
+    // Para avisos 100 % fiables con la app cerrada: «📅 Al calendario» (alarmas del calendario del móvil).
+    const DIAS_REC = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];   // 0 = lunes
+    const REC_DEFECTO = { activo: false, comer: { on: true, horas: ['09:00', '14:00', '21:00'] }, agua: { on: true, cada: 120 }, entreno: { on: true, hora: '19:00', dias: [0, 2, 4] } };
+    function leerRecordatorios() {
+      try {
+        const r = JSON.parse(localStorage.getItem('ft4_reminders') || 'null');
+        if (!r || typeof r !== 'object') return JSON.parse(JSON.stringify(REC_DEFECTO));
+        return Object.assign(JSON.parse(JSON.stringify(REC_DEFECTO)), r);
+      } catch (e) { return JSON.parse(JSON.stringify(REC_DEFECTO)); }
+    }
+    function avisoRec(t) { const p = document.getElementById('rec-aviso'); if (p) p.textContent = t || ''; }
+    function pintarRecordatorios() {
+      try {
+        const r = leerRecordatorios();
+        const b = document.getElementById('rec-activar');
+        b.textContent = r.activo ? '✓ Activados' : 'Apagados';
+        b.setAttribute('aria-pressed', r.activo ? 'true' : 'false');
+        b.className = 'mini h-7 px-3 rounded-full text-[11px] font-semibold ' + (r.activo ? 'rec-on' : 'bg-slate-800 border border-slate-700 text-slate-300');
+        document.getElementById('rec-comer').checked = !!r.comer.on;
+        [1, 2, 3].forEach(i => { document.getElementById('rec-comer-' + i).value = r.comer.horas[i - 1] || ''; });
+        document.getElementById('rec-agua').checked = !!r.agua.on;
+        document.getElementById('rec-agua-cada').value = String(r.agua.cada || 120);
+        document.getElementById('rec-entreno').checked = !!r.entreno.on;
+        document.getElementById('rec-entreno-hora').value = r.entreno.hora || '19:00';
+        document.getElementById('rec-dias').innerHTML = DIAS_REC.map((d, i) =>
+          `<button onclick="alternarDiaRec(${i})" aria-pressed="${r.entreno.dias.includes(i)}" class="mini h-7 rounded-md text-[11px] ${r.entreno.dias.includes(i) ? 'rec-dia-on' : 'bg-slate-800 border border-slate-700 text-slate-400'}">${d}</button>`).join('');
+        document.getElementById('recordatorios').classList.toggle('rec-apagado', !r.activo);
+      } catch (e) { /* nada */ }
+    }
+    function guardarRecordatorios(cambios) {
+      try {
+        const r = leerRecordatorios();
+        r.comer = { on: document.getElementById('rec-comer').checked, horas: [1, 2, 3].map(i => document.getElementById('rec-comer-' + i).value).filter(Boolean) };
+        r.agua = { on: document.getElementById('rec-agua').checked, cada: parseInt(document.getElementById('rec-agua-cada').value, 10) || 120 };
+        r.entreno = Object.assign({}, r.entreno, { on: document.getElementById('rec-entreno').checked, hora: document.getElementById('rec-entreno-hora').value || '19:00' });
+        Object.assign(r, cambios || {});
+        localStorage.setItem('ft4_reminders', JSON.stringify(r));
+      } catch (e) { /* nada */ }
+      pintarRecordatorios();
+      pintarResumenAjustes();
+    }
+    function alternarDiaRec(i) {
+      const r = leerRecordatorios();
+      const dias = r.entreno.dias.includes(i) ? r.entreno.dias.filter(d => d !== i) : r.entreno.dias.concat(i).sort();
+      guardarRecordatorios({ entreno: Object.assign({}, r.entreno, { on: document.getElementById('rec-entreno').checked, hora: document.getElementById('rec-entreno-hora').value, dias }) });
+    }
+    async function alternarRecordatorios() {
+      const r = leerRecordatorios();
+      if (r.activo) { guardarRecordatorios({ activo: false }); avisoRec('Recordatorios apagados.'); return; }
+      let permiso = 'unsupported';
+      try { if ('Notification' in window) permiso = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; } catch (e) { /* nada */ }
+      guardarRecordatorios({ activo: true });
+      avisoRec(permiso === 'granted'
+        ? '✓ Activados con notificaciones. Avisan con la app abierta o en segundo plano; para avisos con el móvil bloqueado y la app cerrada, usa 📅 Al calendario.'
+        : '✓ Activados, pero sin permiso de notificaciones: verás el aviso dentro de la app. Puedes darle permiso en los ajustes del navegador.');
+      comprobarRecordatorios();
+    }
+    function aMin(hhmm) { const [h, m] = String(hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+    function horasAgua(cada) { const out = []; for (let t = 9 * 60; t <= 21 * 60; t += cada) out.push(t); return out; }
+    // Notificación del sistema (o aviso dentro de la app si no hay permiso).
+    async function notificar(titulo, cuerpo, etiqueta) {
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const opciones = { body: cuerpo, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: etiqueta || 'fittrack', vibrate: [120, 60, 120] };
+          const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+          if (reg && reg.showNotification) { await reg.showNotification(titulo, opciones); return; }
+          new Notification(titulo, opciones); return;
+        }
+      } catch (e) { /* seguimos con el aviso interno */ }
+      try {
+        let t = document.getElementById('aviso-recordatorio');
+        if (!t) {
+          t = document.createElement('div');
+          t.id = 'aviso-recordatorio';
+          t.className = 'rec-toast';
+          t.setAttribute('role', 'status');
+          t.onclick = () => t.classList.remove('visible');
+          document.body.appendChild(t);
+        }
+        t.textContent = `${titulo} · ${cuerpo}`;
+        t.classList.add('visible');
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        clearTimeout(t._fuera); t._fuera = setTimeout(() => t.classList.remove('visible'), 8000);
+      } catch (e) { /* nada */ }
+    }
+    function probarRecordatorio() {
+      notificar('⏰ FitTrack', 'Así se verán tus recordatorios. ¡Vamos!', 'fittrack-prueba');
+      if (!('Notification' in window) || Notification.permission !== 'granted') avisoRec('Sin permiso de notificaciones: el aviso sale dentro de la app.');
+    }
+    function comprobarRecordatorios() {
+      try {
+        const r = leerRecordatorios();
+        if (!r.activo) return;
+        const ahora = new Date(), min = ahora.getHours() * 60 + ahora.getMinutes();
+        const dia = hoy(), diaSemana = (ahora.getDay() + 6) % 7;
+        let registro = {};
+        try { registro = JSON.parse(localStorage.getItem('ft4_remindersLog') || '{}') || {}; } catch (e) { registro = {}; }
+        if (registro._dia !== dia) registro = { _dia: dia };
+        const pendientes = [];
+        const toca = (clave, t) => min >= t && min - t < 90 && !registro[clave];
+        if (r.comer.on) r.comer.horas.forEach(h => { if (toca('c' + h, aMin(h))) pendientes.push(['c' + h, '🍽️ Hora de comer', 'Apunta lo que comes en FitTrack para cuadrar tus macros.']); });
+        if (r.agua.on) {
+          const ml = leerAgua()[dia] || 0, meta = metaAgua();
+          horasAgua(r.agua.cada || 120).forEach(t => { if (toca('a' + t, t)) pendientes.push(['a' + t, '💧 Bebe agua', ml >= meta ? null : `Llevas ${ml} de ${meta} ml hoy.`]); });
+        }
+        if (r.entreno.on && r.entreno.dias.includes(diaSemana) && toca('e', aMin(r.entreno.hora))) {
+          const entrenado = state.workouts.some(w => w.date === dia);
+          pendientes.push(['e', '🏋️ Toca entrenar', entrenado ? null : '¡Hoy toca! Abre Entreno y a por la primera serie.']);
+        }
+        // Marcamos todos como hechos y avisamos solo del más reciente de cada tipo (sin avalancha).
+        const ultimoPorTipo = {};
+        pendientes.forEach(p => { registro[p[0]] = 1; ultimoPorTipo[p[0][0]] = p; });
+        localStorage.setItem('ft4_remindersLog', JSON.stringify(registro));
+        Object.values(ultimoPorTipo).forEach(p => { if (p[2]) notificar(p[1], p[2], 'fittrack-' + p[0][0]); });
+      } catch (e) { /* nunca rompe la app */ }
+    }
+    setInterval(comprobarRecordatorios, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) comprobarRecordatorios(); });
+    setTimeout(comprobarRecordatorios, 4000);
+
+    // «📅 Al calendario»: archivo .ics con alarmas que repite tu calendario cada día/semana.
+    function recordatoriosAlCalendario() {
+      try {
+        const r = leerRecordatorios();
+        const f = new Date(); f.setDate(f.getDate() + 1);
+        const base = `${f.getFullYear()}${String(f.getMonth() + 1).padStart(2, '0')}${String(f.getDate()).padStart(2, '0')}`;
+        const sello = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+        const hhmm = t => `${String(Math.floor(t / 60)).padStart(2, '0')}${String(t % 60).padStart(2, '0')}00`;
+        const ev = [];
+        const evento = (id, titulo, t, regla) => ev.push(['BEGIN:VEVENT', `UID:fittrack-${id}-${base}@fittrack`, `DTSTAMP:${sello}`,
+          `DTSTART:${base}T${hhmm(t)}`, 'DURATION:PT10M', `RRULE:${regla}`, `SUMMARY:${titulo}`,
+          'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titulo}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+        if (r.comer.on) r.comer.horas.forEach((h, i) => evento('comer' + i, 'FitTrack · Hora de comer', aMin(h), 'FREQ=DAILY'));
+        if (r.agua.on) horasAgua(r.agua.cada || 120).forEach(t => evento('agua' + t, 'FitTrack · Bebe agua', t, 'FREQ=DAILY'));
+        if (r.entreno.on && r.entreno.dias.length) {
+          const cod = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+          evento('entreno', 'FitTrack · Toca entrenar', aMin(r.entreno.hora), 'FREQ=WEEKLY;BYDAY=' + r.entreno.dias.map(d => cod[d]).join(','));
+        }
+        if (!ev.length) { avisoRec('Marca al menos un recordatorio (comer, agua o entrenar).'); return; }
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FitTrack//Recordatorios//ES', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+        const archivo = new File([ics], 'fittrack-recordatorios.ics', { type: 'text/calendar' });
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          navigator.share({ files: [archivo], title: 'Recordatorios FitTrack' }).catch(() => {});
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(archivo); a.download = archivo.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+        avisoRec(`📅 ${ev.length} recordatorio${ev.length > 1 ? 's' : ''} listos: ábrelo con tu app de Calendario y acepta añadirlos. Si cambias las horas, vuelve a generarlo (y borra los antiguos del calendario).`);
+      } catch (e) { avisoRec('No se pudo crear el archivo de calendario.'); }
+    }
+    try { pintarRecordatorios(); } catch (e) { /* nada */ }
+
     function pintarResumenAjustes() {
       try {
         const resumen = document.getElementById('ajustes-resumen');
         if (!resumen) return;
         const nombre = nombreUsuario();
         const voz = vozActiva() && hayVoz() ? '🔊 Voz' : '🔇 Voz';
-        resumen.textContent = `${voz.split(' ')[0]} ${nombre || 'voz'}`;   // textContent: seguro
+        let activos = false;
+        try { activos = !!leerRecordatorios().activo; } catch (e) { /* nada */ }
+        resumen.textContent = `${activos ? '⏰' : ''}${voz.split(' ')[0]} ${nombre || 'voz'}`;   // textContent: seguro
       } catch (e) { /* nada */ }
     }
 
@@ -5718,7 +5923,7 @@
     try { pintarMusica(); pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
@@ -5844,7 +6049,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
