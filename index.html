@@ -499,6 +499,31 @@
     html body #barra-pestanas > #tab-entreno { border-radius: 0 0.85rem 0.85rem 0 !important; border-left: 0 !important; }
     /* NUEVO v62: con la cajita de Música, Entreno tiene 9 cajitas: la última fila va de 4 en 4 */
     html body #desplegables-entreno > details:nth-child(n+6):not([open]) { grid-column: span 3; }
+    /* NUEVO v63: diales de macros (4 en fila) dentro del cristal */
+    html body #barras-macros { filter: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+    html body #bloque-macros #margen-dia { display: none; }
+    html body .dial { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.9rem; padding: 0.3rem 0.15rem 0.3rem; }
+    html body .dial-svg { width: 100%; max-width: 70px; height: auto; display: block; overflow: visible; }
+    html body .dial-fondo, html body .dial-arco { fill: none; stroke-width: 9; stroke-linecap: round; }
+    html body .dial-fondo { stroke: rgba(255, 255, 255, 0.12); }
+    html body .dial-arco { transition: stroke-dasharray .4s ease; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.25)); }
+    html body .dial-valor { fill: #f8fafc; font-size: 21px; font-weight: 800; }
+    html body .dial-unidad { fill: #94a3b8; font-size: 11px; font-weight: 600; }
+    html body .dial-nombre { font-size: 11px; font-weight: 700; color: #e2e8f0; margin-top: 1px; }
+    html body .dial-falta { font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    html body .dial-pasado { color: #fb7185 !important; fill: #fb7185 !important; font-weight: 700; }
+    /* NUEVO v63: Nutrición más compacta para que quepa entera en la pantalla */
+    html body #seccion-nutri { padding: 0.45rem !important; }
+    html body #seccion-nutri > * + * { margin-top: 0.4rem !important; }
+    html body #seccion-nutri .bloque-oscuro { padding: 0.4rem 0.5rem; }
+    html body #seccion-nutri #bloque-macros { padding: 0.35rem; }
+    html body #cajitas-nutri-arriba { padding: 0.35rem; gap: 0.3rem; }
+    html body #cajitas-nutri-arriba > details:not([open]) > summary.caja-boton { min-height: 50px; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    html body #cajitas-nutri-arriba .caja-icono { font-size: 23px; margin-bottom: 0; }
+    html body #cajitas-nutri-arriba > details:first-child:not([open]) .caja-icono { font-size: 38px; }
+    html body #seccion-nutri #bloque-agua button.h-9 { height: 2rem; }
+    html body #seccion-nutri #bloque-anadir .bloque-oscuro > * + * { margin-top: 0.35rem; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -737,8 +762,8 @@
 
     <!-- NUEVO: BLOQUE DE MACROS: barras + «Quedan…» juntas en una caja oscura firme -->
     <div id="bloque-macros" class="bloque-oscuro space-y-1.5">
-      <!-- NUEVO: barras de progreso para kcal, proteínas, carbos y grasas -->
-      <div id="barras-macros" class="grid grid-cols-2 gap-x-3 gap-y-1.5"></div>
+      <!-- MEJORADO v63: 4 diales de arco (tipo velocímetro) en una fila: consumo, progreso y lo que falta -->
+      <div id="barras-macros" class="grid grid-cols-4 gap-1.5"></div>
       <!-- NUEVO: lo que te queda para llegar a tus objetivos del día -->
       <p id="margen-dia" class="text-[11px] leading-tight pt-1.5"></p>
     </div>
@@ -3154,21 +3179,34 @@
       }
     }
 
-    // Dibuja una barra de progreso: "Proteínas 80 / 160 g" con barra al 50 %.
+    // MEJORADO v63: dibuja un DIAL de arco (tipo velocímetro) con el consumo en el centro
+    // y debajo cuánto falta. Mantiene el nombre barra() y sus parámetros.
+    const COLOR_DIAL = { 'bg-sky-400': '#38bdf8', 'bg-rose-400': '#fb7185', 'bg-amber-400': '#fbbf24', 'bg-violet-400': '#a78bfa' };
     function barra(nombre, valor, objetivo, unidad, color) {
-      const pct = Math.min(100, Math.round((valor / objetivo) * 100));
-      const valorTexto = unidad === 'kcal' ? Math.round(valor) : valor.toFixed(1);
-      // NUEVO: si te pasas más de un 5 % del objetivo, la barra y la cifra se tiñen de rojo suave.
-      const pasado = objetivo > 0 && valor > objetivo * 1.05;
-      if (pasado) color = 'bg-rose-400';
-      return `<div class="min-w-0">
-        <div class="flex justify-between gap-1 text-[11px] leading-tight text-slate-400">
-          <span class="truncate">${nombre}</span><span class="shrink-0${pasado ? ' text-rose-400 font-semibold' : ''}">${pasado ? '▲ ' : ''}${valorTexto}/${objetivo} ${unidad}</span>
-        </div>
-        <div class="h-1.5 mt-0.5 bg-slate-800 rounded-full overflow-hidden">
-          <div class="h-full ${color}" style="width:${pct}%"></div>
-        </div>
-      </div>`;
+      try {
+        const pct = objetivo > 0 ? Math.min(100, Math.round((valor / objetivo) * 100)) : 0;
+        const valorTexto = unidad === 'kcal' ? Math.round(valor) : Math.round(valor * 10) / 10;
+        // Si te pasas más de un 5 % del objetivo, el arco y la cifra se tiñen de rojo.
+        const pasado = objetivo > 0 && valor > objetivo * 1.05;
+        const trazo = pasado ? '#f43f5e' : (COLOR_DIAL[color] || '#38bdf8');
+        const resto = Math.round(objetivo - valor);
+        const pie = resto >= 0
+          ? `<span class="dial-falta">Faltan ${resto}${unidad === 'kcal' ? '' : ' g'}</span>`
+          : `<span class="dial-falta dial-pasado">▲ Sobran ${-resto}${unidad === 'kcal' ? '' : ' g'}</span>`;
+        return `<div class="dial min-w-0" title="${nombre}: ${valorTexto} / ${objetivo} ${unidad}">
+          <svg viewBox="0 0 100 74" class="dial-svg" aria-hidden="true">
+            <path d="M15.4 70 A40 40 0 1 1 84.6 70" pathLength="100" class="dial-fondo" />
+            <path d="M15.4 70 A40 40 0 1 1 84.6 70" pathLength="100" class="dial-arco"
+              style="stroke:${trazo};stroke-dasharray:${pct} 100${pct ? '' : ';stroke-opacity:0'}" />
+            <text x="50" y="52" text-anchor="middle" class="dial-valor${pasado ? ' dial-pasado' : ''}">${valorTexto}</text>
+            <text x="50" y="68" text-anchor="middle" class="dial-unidad">${unidad} · ${pct}%</text>
+          </svg>
+          <span class="dial-nombre">${nombre}</span>
+          ${pie}
+        </div>`;
+      } catch (e) {
+        return `<div class="min-w-0 text-[11px]">${nombre}: ${Math.round(valor)}/${objetivo} ${unidad}</div>`;
+      }
     }
 
     function render() {
