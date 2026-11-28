@@ -581,6 +581,8 @@
       background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #e2e8f0; }
     html body .rutina-chip.activo { border-color: rgba(110, 231, 183, 0.75); background: rgba(52, 211, 153, 0.18); font-weight: 700; }
     html body .rutina-chip.hecho { color: #6ee7b7; }
+    /* NUEVO v75: botón Pasar a otro móvil */
+    html body .boton-pasar { background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(52, 211, 153, 0.85)); color: #04121f; border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 0 12px rgba(56, 189, 248, 0.25); }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -1184,6 +1186,11 @@
   <details id="desplegable-copia">
     <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💾</span><span class="caja-texto">Copia de seguridad</span><span id="titulo-copia" class="caja-dato">exportar · importar</span></summary>
     <div class="space-y-2 pt-1.5">
+    <!-- NUEVO v75: PASAR A OTRO MÓVIL. Envía tu copia con la hoja de compartir del móvil
+         (WhatsApp a ti mismo, Drive, correo, Bluetooth…). Con contraseña, va cifrada. -->
+    <button onclick="compartirCopia()" class="boton-pasar w-full py-1.5 rounded-xl text-sm font-semibold">📲 Pasar a otro móvil / guardar en la nube</button>
+    <input id="clave-copia" type="password" autocomplete="new-password" maxlength="64" placeholder="🔒 Contraseña opcional (cifra la copia)"
+      class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
     <div class="grid grid-cols-2 gap-2">
       <button onclick="exportarDatos()" class="bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm">⬇ Exportar</button>
       <label class="boton text-center bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm cursor-pointer">
@@ -5727,22 +5734,85 @@
       else localStorage.setItem(clave, JSON.stringify(valor));
     }
 
-    function exportarDatos() {
+    // ---------- NUEVO v75: COPIA CIFRADA Y PASAR A OTRO MÓVIL ----------
+    // Sin servidor ni cuentas: el archivo sale por la hoja de compartir del móvil.
+    // Con contraseña se cifra en el propio móvil (AES-GCM 256 + PBKDF2, 250 000 vueltas).
+    function construirCopia() {
       const copia = { app: 'FitTrack', version: 1, fecha: new Date().toISOString(), datos: {} };
       CLAVES_DATOS.forEach(clave => {
         try { copia.datos[clave] = leerClaveCopia(clave); } catch (e) { /* vacío */ }
       });
-      const archivo = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' });
+      return copia;
+    }
+    const aB64 = bytes => { let t = ''; new Uint8Array(bytes).forEach(b => { t += String.fromCharCode(b); }); return btoa(t); };
+    const deB64 = txt => Uint8Array.from(atob(txt), c => c.charCodeAt(0));
+    async function claveDesdeContrasena(contrasena, sal) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(contrasena), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: 250000, hash: 'SHA-256' }, base,
+        { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+    async function cifrarCopia(copia, contrasena) {
+      const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const clave = await claveDesdeContrasena(contrasena, sal);
+      const datos = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clave, new TextEncoder().encode(JSON.stringify(copia)));
+      return { app: 'FitTrack', cifrado: 'AES-GCM-PBKDF2', version: 1, fecha: copia.fecha, sal: aB64(sal), iv: aB64(iv), datos: aB64(datos) };
+    }
+    async function descifrarCopia(sobre, contrasena) {
+      const clave = await claveDesdeContrasena(contrasena, deB64(sobre.sal));
+      const plano = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(sobre.iv) }, clave, deB64(sobre.datos));
+      return JSON.parse(new TextDecoder().decode(plano));
+    }
+    // Devuelve el archivo de copia (cifrado si hay contraseña).
+    async function archivoDeCopia() {
+      const contrasena = (document.getElementById('clave-copia') || {}).value || '';
+      let contenido = construirCopia();
+      if (contrasena) {
+        if (!window.crypto || !crypto.subtle) throw new Error('sin-cifrado');
+        contenido = await cifrarCopia(contenido, contrasena);
+      }
+      const nombre = `fittrack-copia-${hoy()}${contrasena ? '-cifrada' : ''}.json`;
+      return { blob: new Blob([JSON.stringify(contenido, null, contrasena ? 0 : 2)], { type: 'application/json' }), nombre, cifrada: !!contrasena };
+    }
+    async function compartirCopia() {
+      const aviso = document.getElementById('aviso-copia');
+      try {
+        const { blob, nombre, cifrada } = await archivoDeCopia();
+        const archivo = new File([blob], nombre, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          await navigator.share({ files: [archivo], title: 'Copia de FitTrack', text: cifrada ? 'Copia cifrada de FitTrack' : 'Copia de FitTrack' });
+          try { localStorage.setItem('ft4_lastExport', String(Date.now())); } catch (e) { /* nada */ }
+          aviso.className = 'text-[11px] text-emerald-400';
+          aviso.textContent = `✓ Copia enviada${cifrada ? ' (cifrada)' : ''}. En el otro móvil: abre la app › Copia de seguridad › ⬆ Importar y elige ese archivo.`;
+          pintarTituloCopia();
+        } else {
+          await exportarDatos();
+          aviso.textContent += ' (Este navegador no deja compartir archivos: se ha descargado.)';
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;   // cerraste la hoja de compartir
+        aviso.className = 'text-[11px] text-rose-400';
+        aviso.textContent = e && e.message === 'sin-cifrado' ? 'Este navegador no puede cifrar: quita la contraseña o usa Chrome.' : 'No se pudo compartir la copia. Prueba con ⬇ Exportar.';
+      }
+    }
+
+    async function exportarDatos() {
+      let archivo, nombre, cifrada = false;
+      try { ({ blob: archivo, nombre, cifrada } = await archivoDeCopia()); }
+      catch (e) {
+        const a = document.getElementById('aviso-copia');
+        a.className = 'text-[11px] text-rose-400'; a.textContent = 'Este navegador no puede cifrar: quita la contraseña.';
+        return;
+      }
       const enlace = document.createElement('a');
       enlace.href = URL.createObjectURL(archivo);
-      enlace.download = `fittrack-copia-${hoy()}.json`;
+      enlace.download = nombre;
       document.body.appendChild(enlace);
       enlace.click();
       enlace.remove();
       setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
       const aviso = document.getElementById('aviso-copia');
       aviso.className = 'text-[11px] text-emerald-400';
-      aviso.textContent = 'Copia descargada. Guárdala en un sitio seguro (Drive, correo…).';
+      aviso.textContent = `Copia descargada${cifrada ? ' y cifrada' : ''}. Guárdala en un sitio seguro (Drive, correo…).`;
       try { localStorage.setItem('ft4_lastExport', String(Date.now())); } catch (e) { /* nada */ }
       pintarTituloCopia();
     }
@@ -5753,7 +5823,23 @@
       if (!archivo) return;
       const aviso = document.getElementById('aviso-copia');
       try {
-        const copia = JSON.parse(await archivo.text());
+        let copia = JSON.parse(await archivo.text());
+        // NUEVO v75: copia cifrada -> pedimos la contraseña del campo 🔒
+        if (copia && copia.app === 'FitTrack' && copia.cifrado) {
+          const contrasena = (document.getElementById('clave-copia') || {}).value || '';
+          if (!contrasena) {
+            aviso.className = 'text-[11px] text-amber-300';
+            aviso.textContent = '🔒 Esta copia está cifrada: escribe su contraseña en el campo de arriba y vuelve a pulsar ⬆ Importar.';
+            document.getElementById('clave-copia').focus();
+            return;
+          }
+          try { copia = await descifrarCopia(copia, contrasena); }
+          catch (e) {
+            aviso.className = 'text-[11px] text-rose-400';
+            aviso.textContent = '🔒 Contraseña incorrecta para esta copia.';
+            return;
+          }
+        }
         if (!copia || copia.app !== 'FitTrack' || !copia.datos) throw new Error('no es una copia');
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
