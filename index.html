@@ -3683,6 +3683,7 @@
       document.getElementById('ia-visor').classList.remove('hidden');
       try { await video.play(); } catch (_) { /* autoplay */ }
       ia.corriendo = true;
+      mantenerPantalla(true);   // NUEVO v69: pantalla encendida mientras te graba
       boton.disabled = false;
       boton.textContent = '⏹ Parar';
       reiniciarIA();
@@ -3714,6 +3715,7 @@
 
     function pararIA() {
       ia.corriendo = false;
+      try { if (!necesitaPantalla()) mantenerPantalla(false); } catch (e) { /* nada */ }   // NUEVO v69
       cancelAnimationFrame(ia.bucle);
       if (ia.flujo) ia.flujo.getTracks().forEach(t => t.stop());
       ia.flujo = null;
@@ -3891,6 +3893,9 @@
       document.getElementById('descanso').classList.remove('hidden');
       clearInterval(descanso.intervalo);
       descanso.intervalo = setInterval(pintarDescanso, 250);
+      modoGym.ultimoBip = null;                         // NUEVO v69
+      try { if (vozActiva() && !modoGym.audio && (window.AudioContext || window.webkitAudioContext)) modoGym.audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* nada */ }
+      mantenerPantalla(true);                           // NUEVO v69
       pintarDescanso();
     }
 
@@ -3904,6 +3909,9 @@
       recordarDescanso(Math.max(15, nuevo));
       clearInterval(descanso.intervalo);
       descanso.intervalo = setInterval(pintarDescanso, 250);
+      modoGym.ultimoBip = null;                         // NUEVO v69
+      try { if (vozActiva() && !modoGym.audio && (window.AudioContext || window.webkitAudioContext)) modoGym.audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* nada */ }
+      mantenerPantalla(true);                           // NUEVO v69
       pintarDescanso();
     }
 
@@ -3915,6 +3923,53 @@
       try { const r = document.getElementById('descanso-resumen'); if (r) r.textContent = segundos % 60 === 0 ? `${segundos / 60} min` : `${segundos} s`; } catch (e) { /* nada */ }
     }
 
+    // ---------- NUEVO v69: MODO GIMNASIO ----------
+    // 1) La pantalla no se apaga mientras corre el descanso o la cámara de la IA (Wake Lock).
+    // 2) Pitidos 3·2·1 al final del descanso y un doble pitido al terminar (si la voz está activada).
+    const modoGym = { bloqueo: null, audio: null, ultimoBip: null };
+    async function mantenerPantalla(encender) {
+      try {
+        if (encender) {
+          if (modoGym.bloqueo || !('wakeLock' in navigator) || document.hidden) return;
+          modoGym.bloqueo = await navigator.wakeLock.request('screen');
+          modoGym.bloqueo.addEventListener('release', () => { modoGym.bloqueo = null; });
+        } else if (modoGym.bloqueo) {
+          const b = modoGym.bloqueo; modoGym.bloqueo = null; await b.release();
+        }
+      } catch (e) { modoGym.bloqueo = null; }
+    }
+    function necesitaPantalla() {
+      try { return !!((descanso.fin && !descanso.avisado) || (typeof ia !== 'undefined' && ia.corriendo)); } catch (e) { return false; }
+    }
+    // Al volver a la app, el sistema suelta el bloqueo: lo pedimos otra vez si hace falta.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && necesitaPantalla()) mantenerPantalla(true); });
+    function pitido(frecuencia, duracionMs, retrasoMs = 0) {
+      try {
+        if (!vozActiva()) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!modoGym.audio) modoGym.audio = new Ctx();
+        const ctx = modoGym.audio;
+        if (ctx.state === 'suspended') ctx.resume();
+        const t0 = ctx.currentTime + retrasoMs / 1000, t1 = t0 + duracionMs / 1000;
+        const osc = ctx.createOscillator(), vol = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = frecuencia;
+        vol.gain.setValueAtTime(0.0001, t0);
+        vol.gain.exponentialRampToValueAtTime(0.35, t0 + 0.015);
+        vol.gain.exponentialRampToValueAtTime(0.0001, t1);
+        osc.connect(vol).connect(ctx.destination);
+        osc.start(t0); osc.stop(t1 + 0.02);
+      } catch (e) { /* sin sonido */ }
+    }
+    function bipsDescanso(restante) {
+      try {
+        if (restante === modoGym.ultimoBip) return;
+        modoGym.ultimoBip = restante;
+        if (restante >= 1 && restante <= 3) pitido(880, 120);
+        else if (restante === 0) { pitido(1320, 180); pitido(1320, 260, 230); }
+      } catch (e) { /* nada */ }
+    }
+
     function pintarDescanso() {
       const restante = Math.max(0, Math.ceil((descanso.fin - Date.now()) / 1000));
       const min = Math.floor(restante / 60), seg = String(restante % 60).padStart(2, '0');
@@ -3922,11 +3977,13 @@
       const barra = document.getElementById('descanso-barra');
       const texto = document.getElementById('descanso-texto');
       reloj.textContent = `${min}:${seg}`;
+      if (!descanso.avisado) bipsDescanso(restante);   // NUEVO v69
       barra.style.width = (descanso.total ? (1 - restante / descanso.total) * 100 : 100) + '%';
       if (restante === 0) {
         if (!descanso.avisado) {
           descanso.avisado = true;
           if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          if (!necesitaPantalla()) mantenerPantalla(false);   // NUEVO v69
           animar('fin');
           clearInterval(descanso.intervalo);
           // Se cierra solo pasados 20 s si no lo tocas.
@@ -3949,6 +4006,7 @@
       clearTimeout(descanso.intervalo);
       descanso.fin = 0;
       document.getElementById('descanso').classList.add('hidden');
+      if (!necesitaPantalla()) mantenerPantalla(false);   // NUEVO v69
     }
     // Al volver a la app, el reloj se pone al día (sigue contando aunque salgas).
     document.addEventListener('visibilitychange', () => { if (!document.hidden && descanso.fin && !descanso.avisado) pintarDescanso(); });
@@ -5031,12 +5089,26 @@
     try { pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp'];
+    // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
+    // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
+    const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp'];
+    function leerClaveCopia(clave) {
+      const crudo = localStorage.getItem(clave);
+      if (crudo === null) return null;
+      if (CLAVES_TEXTO.includes(clave)) return crudo;
+      try { return JSON.parse(crudo); } catch (e) { return null; }
+    }
+    function escribirClaveCopia(clave, valor) {
+      if (valor === null || valor === undefined) localStorage.removeItem(clave);
+      else if (CLAVES_TEXTO.includes(clave)) localStorage.setItem(clave, String(valor));
+      else localStorage.setItem(clave, JSON.stringify(valor));
+    }
 
     function exportarDatos() {
       const copia = { app: 'FitTrack', version: 1, fecha: new Date().toISOString(), datos: {} };
       CLAVES_DATOS.forEach(clave => {
-        try { copia.datos[clave] = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (e) { /* vacío */ }
+        try { copia.datos[clave] = leerClaveCopia(clave); } catch (e) { /* vacío */ }
       });
       const archivo = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' });
       const enlace = document.createElement('a');
@@ -5064,10 +5136,8 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes') && !(clave in copia.datos)) return;
-          const valor = copia.datos[clave];
-          if (valor === null || valor === undefined) localStorage.removeItem(clave);
-          else localStorage.setItem(clave, JSON.stringify(valor));
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp') && !(clave in copia.datos)) return;
+          escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
       } catch (e) {
@@ -5126,7 +5196,7 @@
       try {
         const datos = {};
         CLAVES_DATOS.forEach(clave => {
-          try { datos[clave] = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (e) { datos[clave] = null; }
+          try { datos[clave] = leerClaveCopia(clave); } catch (e) { datos[clave] = null; }
         });
         const texto = JSON.stringify(datos);
         if (texto === ultimoRespaldoTexto) return;
@@ -5163,9 +5233,9 @@
         if (!await confirmar(`¿Volver al respaldo automático del ${cuando}? Se sustituyen tus datos actuales.`, 'Restaurar')) return;
         CLAVES_DATOS.forEach(clave => {
           if (!(clave in copia.datos)) return;
-          const valor = copia.datos[clave];
-          if (valor === null || valor === undefined) localStorage.removeItem(clave);
-          else localStorage.setItem(clave, JSON.stringify(valor));
+          // Respaldos antiguos guardaban null en el nombre por el fallo de arriba: no lo borramos.
+          if (CLAVES_TEXTO.includes(clave) && copia.datos[clave] === null) return;
+          escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload();
       } catch (e) {
