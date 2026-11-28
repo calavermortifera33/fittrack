@@ -3,6 +3,8 @@
 // Cuando cambies index.html, sube este número (v1 -> v2) para que los móviles
 // descarguen la versión nueva.
 const VERSION = 'fittrack-v80';
+// Prefijo de las cachés de ESTA app (para no tocar las de otra app del mismo dominio).
+const PREFIJO = VERSION.replace(/v\d+$/, '');
 
 const ARCHIVOS_APP = [
   './',
@@ -27,7 +29,7 @@ self.addEventListener('install', evento => {
     // NUEVO v80: conservamos lo que ya estaba descargado de fuera (librerías, modelos de IA)
     // para que la app siga funcionando sin conexión después de actualizarse.
     try {
-      for (const nombre of (await caches.keys()).filter(n => n !== VERSION)) {
+      for (const nombre of (await caches.keys()).filter(n => n !== VERSION && n.startsWith(PREFIJO))) {
         const vieja = await caches.open(nombre);
         for (const peticion of await vieja.keys()) {
           if (new URL(peticion.url).origin === self.location.origin) continue;
@@ -48,7 +50,7 @@ self.addEventListener('activate', evento => {
   // Borra las copias de versiones antiguas.
   evento.waitUntil((async () => {
     const nombres = await caches.keys();
-    await Promise.all(nombres.filter(n => n !== VERSION).map(n => caches.delete(n)));
+    await Promise.all(nombres.filter(n => n !== VERSION && n.startsWith(PREFIJO)).map(n => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -57,6 +59,8 @@ self.addEventListener('fetch', evento => {
   const peticion = evento.request;
   if (peticion.method !== 'GET') return;
   const url = new URL(peticion.url);
+  // La versión de Google Play vive en ./play/ con su propio service worker: no la tocamos.
+  if (url.origin === self.location.origin && url.pathname.startsWith(new URL('./play/', self.registration.scope).pathname)) return;
 
   // Open Food Facts: siempre a internet (datos frescos), nunca de la copia.
   if (url.hostname.endsWith('openfoodfacts.org')) return;

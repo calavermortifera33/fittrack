@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.forjafit.app",
+      "sha256_cert_fingerprints": [
+        "PEGA_AQUI_LA_HUELLA_SHA-256_DE_PLAY_CONSOLE (Configuración › Integridad de la app › Firma de apps)"
+      ]
+    }
+  }
+]
