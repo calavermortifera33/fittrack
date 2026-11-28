@@ -568,6 +568,23 @@
     html body .evo-tip { position: absolute; top: 2px; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.15);
       color: #f1f5f9; font-size: 11px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
     html body .evo-vacio { color: #94a3b8; font-size: 11px; text-align: center; padding: 1.2rem 0.5rem; }
+    /* NUEVO v77: fotos de progreso */
+    html body #evo-tipo button { padding-left: 0; padding-right: 0; }
+    html body .boton-foto { background: linear-gradient(135deg, rgba(52, 211, 153, 0.9), rgba(16, 185, 129, 0.9)); color: #022c22; }
+    html body .foto-tira { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; }
+    html body .foto-mini { position: relative; flex: 0 0 auto; width: 52px; height: 68px; border-radius: 0.55rem; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.12); background: rgba(0, 0, 0, 0.3); padding: 0; }
+    html body .foto-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    html body .foto-mini span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; line-height: 1.3; text-align: center; color: #f8fafc; background: rgba(2, 6, 23, 0.7); }
+    html body .foto-mini.sel-a { border-color: #fbbf24; }
+    html body .foto-mini.sel-b { border-color: #34d399; }
+    html body .foto-comp { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 44vh; margin: 0 auto; border-radius: 0.8rem; overflow: hidden; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.1); touch-action: pan-y; user-select: none; }
+    html body .foto-comp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    html body .foto-comp .foto-linea { position: absolute; top: 0; bottom: 0; width: 2px; background: #f8fafc; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); transform: translateX(-1px); pointer-events: none; }
+    html body .foto-comp .foto-linea::after { content: '⇆'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 9999px; background: #f8fafc; color: #0f172a; font-size: 14px; line-height: 26px; text-align: center; }
+    html body .foto-comp input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+    html body .foto-eti { position: absolute; top: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; background: rgba(2, 6, 23, 0.72); pointer-events: none; }
+    html body .foto-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    html body .foto-lado .foto-comp { aspect-ratio: 3 / 4; max-height: 40vh; }
     html body #evo-tipo .evo-activo { background: rgba(52, 211, 153, 0.22); border: 1px solid rgba(110, 231, 183, 0.6); color: #ecfdf5; font-weight: 700; }
     html body #evo-ctrl-medidas:not(.hidden) { display: flex; }
     /* NUEVO v74: rutinas */
@@ -1080,18 +1097,11 @@
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📈</span><span class="caja-texto">Progreso</span><span class="caja-dato" id="records-titulo">tus marcas</span></summary>
       <!-- NUEVO v73: GRÁFICAS DE EVOLUCIÓN (peso corporal, fuerza por ejercicio y medidas) -->
       <div id="evolucion" class="pt-1.5 space-y-1.5">
-        <div class="flex gap-1.5">
-          <div id="evo-tipo" class="flex-1 grid grid-cols-3 gap-1" role="tablist">
+        <div id="evo-tipo" class="grid grid-cols-4 gap-1" role="tablist">
             <button data-evo="peso" onclick="elegirEvolucion('peso')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">⚖️ Peso</button>
             <button data-evo="fuerza" onclick="elegirEvolucion('fuerza')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">💪 Fuerza</button>
             <button data-evo="medidas" onclick="elegirEvolucion('medidas')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📏 Medidas</button>
-          </div>
-          <select id="evo-periodo" onchange="pintarEvolucion()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
-            <option value="28">4 sem</option>
-            <option value="90" selected>3 meses</option>
-            <option value="365">1 año</option>
-            <option value="0">Todo</option>
-          </select>
+            <button data-evo="fotos" onclick="elegirEvolucion('fotos')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📸 Fotos</button>
         </div>
         <!-- Controles según el tipo (solo se ve el que toca) -->
         <div id="evo-ctrl-peso" class="flex gap-1.5">
@@ -1116,8 +1126,40 @@
             class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
           <button onclick="guardarMedida()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
         </div>
+        <!-- NUEVO v77: FOTOS DE PROGRESO. Se guardan SOLO en este móvil (IndexedDB), comprimidas.
+             No van a la galería ni a ningún servidor. -->
+        <div id="evo-fotos" class="hidden space-y-1.5">
+          <div class="flex gap-1.5">
+            <select id="foto-pose" onchange="fotoSel = []; pintarFotos()" aria-label="Pose" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
+              <option value="frente">Frente</option>
+              <option value="perfil">Perfil</option>
+              <option value="espalda">Espalda</option>
+              <option value="todas">Todas</option>
+            </select>
+            <label class="boton-foto flex-1 h-8 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center whitespace-nowrap">
+              📷 Añadir foto de hoy
+              <input id="progreso-foto-input" type="file" accept="image/*" class="hidden" onchange="anadirFotoProgreso(this)" />
+            </label>
+          </div>
+          <div id="foto-comparar"></div>
+          <div id="foto-info" class="text-[11px] leading-tight text-slate-300 flex items-center justify-between gap-2 empty:hidden"></div>
+          <div id="foto-tira" class="foto-tira"></div>
+          <p id="foto-aviso" class="text-[11px] text-slate-400 leading-tight empty:hidden"></p>
+          <div class="flex gap-1.5">
+            <button onclick="compartirFotos()" class="mini flex-1 h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">💾 Copia de las fotos</button>
+            <button id="foto-borrar" onclick="borrarFotoProgreso()" disabled class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap disabled:opacity-40">🗑 Borrar</button>
+          </div>
+        </div>
         <div id="evo-grafica" class="relative evo-grafica"></div>
-        <p id="evo-resumen" class="text-[11px] text-slate-300 leading-tight empty:hidden"></p>
+        <div id="evo-pie" class="flex items-center gap-1.5">
+          <p id="evo-resumen" class="flex-1 min-w-0 text-[11px] text-slate-300 leading-tight"></p>
+          <select id="evo-periodo" onchange="pintarEvolucion()" aria-label="Periodo" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-7 text-[11px]">
+            <option value="28">4 sem</option>
+            <option value="90" selected>3 meses</option>
+            <option value="365">1 año</option>
+            <option value="0">Todo</option>
+          </select>
+        </div>
       </div>
       <p class="text-[10.5px] text-slate-500 pt-1.5">🏆 Tus récords</p>
       <ul id="lista-records" class="space-y-0.5 pt-1 text-[11px]"></ul>
@@ -5349,7 +5391,7 @@
       catch (e) { return {}; }
     }
     function elegirEvolucion(tipo) {
-      tipoEvolucion = ['peso', 'fuerza', 'medidas'].includes(tipo) ? tipo : 'peso';
+      tipoEvolucion = ['peso', 'fuerza', 'medidas', 'fotos'].includes(tipo) ? tipo : 'peso';
       pintarEvolucion();
     }
     function guardarPesoCorporal() {
@@ -5418,6 +5460,12 @@
           b.className = 'mini h-8 rounded-lg text-[11px] whitespace-nowrap ' + (activo ? 'evo-activo' : 'bg-slate-800 border border-slate-700');
         });
         ['peso', 'fuerza', 'medidas'].forEach(t => document.getElementById('evo-ctrl-' + t).classList.toggle('hidden', t !== tipoEvolucion));
+        // NUEVO v77: pestaña de fotos (oculta la gráfica y el periodo)
+        const enFotos = tipoEvolucion === 'fotos';
+        document.getElementById('evo-fotos').classList.toggle('hidden', !enFotos);
+        caja.classList.toggle('hidden', enFotos);
+        document.getElementById('evo-pie').classList.toggle('hidden', enFotos);
+        if (enFotos) { resumen.textContent = ''; pintarFotos(); return; }
         if (tipoEvolucion === 'fuerza') {
           const sel = document.getElementById('evo-ejercicio');
           const conDatos = Object.keys(EXERCISE_DB).filter(k => state.workouts.some(w => w.exKey === k));
@@ -5507,6 +5555,222 @@
         resumen.textContent = 'No se pudo dibujar la gráfica.';
       }
     }
+
+    // ---------- NUEVO v77: FOTOS DE PROGRESO (privadas, solo en este móvil) ----------
+    // Se guardan en IndexedDB (base 'fittrack-fotos'), comprimidas a JPEG de 1080 px como máximo
+    // (unos 100-200 KB cada una) más una miniatura. Nunca salen del móvil salvo que tú hagas
+    // "💾 Copia de las fotos". No entran en la copia normal para que esta siga siendo ligera.
+    let fotoSel = [];            // ids elegidos para comparar (máx. 2)
+    let fotoModo = 'deslizar';   // 'deslizar' o 'lado'
+    let fotoUrls = [];           // URLs temporales que hay que liberar
+    let fotosCuenta = 0;
+    let fotoBD = null;
+    function abrirBDFotos() {
+      if (fotoBD) return fotoBD;
+      fotoBD = new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('sin-indexeddb')); return; }
+        const pet = indexedDB.open('fittrack-fotos', 1);
+        pet.onupgradeneeded = () => { try { pet.result.createObjectStore('fotos', { keyPath: 'id' }); } catch (e) { /* ya existe */ } };
+        pet.onsuccess = () => resolve(pet.result);
+        pet.onerror = () => reject(pet.error);
+      });
+      fotoBD.catch(() => { fotoBD = null; });
+      return fotoBD;
+    }
+    async function opFotos(modo, fn) {
+      const bd = await abrirBDFotos();
+      return new Promise((resolve, reject) => {
+        const tx = bd.transaction('fotos', modo);
+        const almacen = tx.objectStore('fotos');
+        let resultado;
+        const pet = fn(almacen);
+        if (pet) pet.onsuccess = () => { resultado = pet.result; };
+        tx.oncomplete = () => resolve(resultado);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('abortado'));
+      });
+    }
+    const leerFotos = async () => ((await opFotos('readonly', a => a.getAll())) || []).sort((x, y) => (x.fecha + x.creado).localeCompare(y.fecha + y.creado));
+    const lienzoABlob = (lienzo, calidad) => new Promise(res => lienzo.toBlob(b => res(b), 'image/jpeg', calidad));
+    // Peso corporal de ese día o el más cercano (±7 días), para poner "−3 kg" al comparar.
+    function pesoCercano(fecha) {
+      try {
+        const d = leerObjeto('ft4_bodyweight');
+        let mejor = null, dist = 8;
+        Object.keys(d).forEach(f => { const k = Math.abs(fechaANum(f) - fechaANum(fecha)); if (k < dist && +d[f] > 0) { dist = k; mejor = +d[f]; } });
+        return mejor;
+      } catch (e) { return null; }
+    }
+    function avisoFoto(texto, color) {
+      const a = document.getElementById('foto-aviso');
+      if (a) { a.className = 'text-[11px] leading-tight empty:hidden ' + (color || 'text-slate-400'); a.textContent = texto; }
+    }
+    async function anadirFotoProgreso(input) {
+      const archivo = input.files && input.files[0];
+      input.value = '';
+      if (!archivo) return;
+      try {
+        avisoFoto('Comprimiendo y guardando en tu móvil…');
+        const img = await abrirImagen(archivo);
+        const grande = await lienzoABlob(fotoALienzo(img, 1080, false), 0.72);
+        const mini = fotoALienzo(img, 140, false).toDataURL('image/jpeg', 0.6);
+        try { URL.revokeObjectURL(img.src); } catch (e) { /* nada */ }
+        if (!grande) throw new Error('sin-blob');
+        let pose = document.getElementById('foto-pose').value;
+        if (pose === 'todas') pose = 'frente';
+        const foto = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: fechaSeleccionada(), pose, img: grande, mini, creado: new Date().toISOString() };
+        await opFotos('readwrite', a => a.put(foto));
+        // Pedimos al navegador que no borre estos datos aunque falte espacio.
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
+        // La nueva pasa a ser el "Después"; el "Antes" se queda (o la más antigua).
+        fotoSel = fotoSel.length ? [fotoSel[0], foto.id] : [];
+        await pintarFotos();
+        avisoFoto(`✓ Foto guardada solo en este móvil (${Math.round(grande.size / 1024)} KB).`, 'text-emerald-400');
+      } catch (e) {
+        avisoFoto(e && e.message === 'sin-indexeddb' ? 'Este navegador no deja guardar fotos (¿modo incógnito?).' : 'No se pudo guardar la foto. Prueba otra vez.', 'text-rose-400');
+      }
+    }
+    function elegirFoto(id) {
+      try {
+        if (fotoSel.includes(id)) fotoSel = fotoSel.filter(x => x !== id);
+        else fotoSel = fotoSel.concat(id).slice(-2);
+        pintarFotos();
+      } catch (e) { /* nada */ }
+    }
+    function cambiarModoFoto() { fotoModo = fotoModo === 'deslizar' ? 'lado' : 'deslizar'; pintarFotos(); }
+    async function pintarFotos() {
+      const tira = document.getElementById('foto-tira'), comp = document.getElementById('foto-comparar');
+      if (!tira || !comp) return;
+      try {
+        const pose = document.getElementById('foto-pose').value;
+        const todas = await leerFotos();
+        fotosCuenta = todas.length;
+        const fotos = todas.filter(f => pose === 'todas' || f.pose === pose);
+        fotoSel = fotoSel.filter(id => fotos.some(f => f.id === id));
+        // Por defecto: la más antigua (Antes) contra la más nueva (Después)
+        if (!fotoSel.length && fotos.length) fotoSel = fotos.length > 1 ? [fotos[0].id, fotos[fotos.length - 1].id] : [fotos[0].id];
+        const elegidas = fotos.filter(f => fotoSel.includes(f.id));   // ya van por fecha
+        const [A, B] = elegidas;
+        tira.innerHTML = fotos.length ? fotos.map(f => {
+          const cl = A && f.id === A.id ? (B ? ' sel-a' : ' sel-b') : B && f.id === B.id ? ' sel-b' : '';
+          return `<button type="button" class="foto-mini${cl}" onclick="elegirFoto('${f.id}')" aria-label="Foto del ${escaparHTML(fechaBonita(f.fecha))}">` +
+            `<img src="${f.mini}" alt="" loading="lazy" /><span>${escaparHTML(fechaCorta(f.fecha))}</span></button>`;
+        }).join('') : '';
+        document.getElementById('foto-borrar').disabled = !elegidas.length;
+        document.getElementById('foto-info').innerHTML = '';
+        fotoUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { /* nada */ } });
+        fotoUrls = [];
+        const url = f => { const u = URL.createObjectURL(f.img); fotoUrls.push(u); return u; };
+        if (!fotos.length) {
+          comp.innerHTML = `<div class="evo-vacio">📸 Hazte una foto ${pose === 'todas' ? '' : 'de ' + escaparHTML(document.getElementById('foto-pose').selectedOptions[0].textContent.toLowerCase()) + ' '}cada 2-4 semanas, con la misma luz y postura, y aquí verás el antes y el después.<br><span class="text-slate-500">🔒 Se guardan solo en tu móvil.</span></div>`;
+          avisoFoto(todas.length ? `Tienes ${todas.length} foto${todas.length > 1 ? 's' : ''} en otras poses.` : '');
+          return;
+        }
+        if (!B) {
+          comp.innerHTML = `<div class="foto-comp"><img src="${url(A)}" alt="Foto del ${escaparHTML(fechaBonita(A.fecha))}" /><span class="foto-eti" style="left:6px">${escaparHTML(fechaCorta(A.fecha))}</span></div>`;
+          avisoFoto(fotos.length > 1 ? 'Toca otra miniatura para compararlas.' : 'Añade otra foto dentro de unas semanas para comparar.');
+          return;
+        }
+        const ua = url(A), ub = url(B);
+        if (fotoModo === 'lado') {
+          comp.innerHTML = `<div class="foto-lado">
+            <div class="foto-comp"><img src="${ua}" alt="Antes" /><span class="foto-eti text-amber-300" style="left:6px">Antes · ${escaparHTML(fechaCorta(A.fecha))}</span></div>
+            <div class="foto-comp"><img src="${ub}" alt="Después" /><span class="foto-eti text-emerald-300" style="left:6px">Después · ${escaparHTML(fechaCorta(B.fecha))}</span></div></div>`;
+        } else {
+          comp.innerHTML = `<div class="foto-comp" id="foto-desliza">
+            <img src="${ub}" alt="Después" />
+            <img id="foto-antes" src="${ua}" alt="Antes" style="clip-path: inset(0 50% 0 0)" />
+            <div class="foto-linea" id="foto-linea" style="left:50%"></div>
+            <span class="foto-eti text-amber-300" style="left:6px">Antes · ${escaparHTML(fechaCorta(A.fecha))}</span>
+            <span class="foto-eti text-emerald-300" style="right:6px">Después · ${escaparHTML(fechaCorta(B.fecha))}</span>
+            <input type="range" min="0" max="100" value="50" aria-label="Desliza para comparar antes y después" oninput="deslizarFoto(this.value)" />
+          </div>`;
+        }
+        const dias = Math.round(fechaANum(B.fecha) - fechaANum(A.fecha));
+        const pa = pesoCercano(A.fecha), pb = pesoCercano(B.fecha);
+        let txt = `${dias === 0 ? 'Mismo día' : `${dias} días`} entre fotos`;
+        if (pa && pb) { const d = Math.round((pb - pa) * 10) / 10; txt += ` · ${pa.toLocaleString('es-ES')} → ${pb.toLocaleString('es-ES')} kg (${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toLocaleString('es-ES')})`; }
+        avisoFoto('');
+        document.getElementById('foto-info').innerHTML = `<span class="min-w-0">${escaparHTML(txt)}</span><button onclick="cambiarModoFoto()" class="mini shrink-0 h-7 px-2 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">${fotoModo === 'lado' ? '⇆ Deslizar' : '◫ Lado a lado'}</button>`;
+      } catch (e) {
+        comp.innerHTML = '';
+        avisoFoto(e && e.message === 'sin-indexeddb' ? 'Este navegador no deja guardar fotos (¿modo incógnito?).' : 'No se pudieron cargar las fotos.', 'text-rose-400');
+      }
+    }
+    function deslizarFoto(valor) {
+      try {
+        const v = Math.max(0, Math.min(100, +valor));
+        document.getElementById('foto-antes').style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+        document.getElementById('foto-linea').style.left = v + '%';
+      } catch (e) { /* nada */ }
+    }
+    async function borrarFotoProgreso() {
+      try {
+        const id = fotoSel[fotoSel.length - 1];
+        if (!id) return;
+        const foto = (await leerFotos()).find(f => f.id === id);
+        if (!foto || !await confirmar(`¿Borrar la foto del ${fechaBonita(foto.fecha)}? No se puede deshacer.`)) return;
+        await opFotos('readwrite', a => a.delete(id));
+        fotoSel = fotoSel.filter(x => x !== id);
+        await pintarFotos();
+        avisoFoto('Foto borrada.');
+      } catch (e) { avisoFoto('No se pudo borrar la foto.', 'text-rose-400'); }
+    }
+    const blobADataURL = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+    async function dataURLABlob(txt) { return (await fetch(txt)).blob(); }
+    // Copia aparte de las fotos (puede pesar mucho). Usa la misma contraseña 🔒 de la Copia de seguridad.
+    async function compartirFotos() {
+      try {
+        const fotos = await leerFotos();
+        if (!fotos.length) { avisoFoto('Aún no tienes fotos que copiar.'); return; }
+        const mb = fotos.reduce((t, f) => t + (f.img ? f.img.size : 0), 0) * 1.37 / 1048576;
+        if (mb > 25 && !await confirmar(`La copia de tus ${fotos.length} fotos pesará unos ${Math.round(mb)} MB. ¿Seguir?`, 'Seguir')) return;
+        avisoFoto('Preparando la copia de las fotos…');
+        const lista = [];
+        for (const f of fotos) lista.push({ id: f.id, fecha: f.fecha, pose: f.pose, creado: f.creado, mini: f.mini, img: await blobADataURL(f.img) });
+        let contenido = { app: 'FitTrack', tipo: 'fotos', version: 1, fecha: new Date().toISOString(), fotos: lista };
+        const contrasena = (document.getElementById('clave-copia') || {}).value || '';
+        if (contrasena) {
+          if (!window.crypto || !crypto.subtle) throw new Error('sin-cifrado');
+          contenido = await cifrarCopia(contenido, contrasena);
+        }
+        const nombre = `fittrack-fotos-${hoy()}${contrasena ? '-cifrada' : ''}.json`;
+        const blob = new Blob([JSON.stringify(contenido)], { type: 'application/json' });
+        const archivo = new File([blob], nombre, { type: 'application/json' });
+        const fin = `(${fotos.length} fotos · ${blob.size < 1048576 ? Math.max(1, Math.round(blob.size / 1024)) + ' KB' : (blob.size / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' MB'}${contrasena ? ' · cifrada' : ''}). Para recuperarlas: 💾 Copia de seguridad › ⬆ Importar.`;
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          try { await navigator.share({ files: [archivo], title: 'Fotos de FitTrack' }); avisoFoto('✓ Copia de fotos enviada ' + fin, 'text-emerald-400'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { avisoFoto(''); return; } }
+        }
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob); enlace.download = nombre;
+        document.body.appendChild(enlace); enlace.click(); enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+        avisoFoto('✓ Copia de fotos descargada ' + fin, 'text-emerald-400');
+      } catch (e) {
+        avisoFoto(e && e.message === 'sin-cifrado' ? 'Este navegador no puede cifrar: quita la contraseña 🔒.' : 'No se pudo hacer la copia de las fotos.', 'text-rose-400');
+      }
+    }
+    // Las fotos importadas se SUMAN a las que ya tienes (no se borra ninguna).
+    async function importarCopiaFotos(copia) {
+      let nuevas = 0;
+      const actuales = new Set((await leerFotos()).map(f => f.id));
+      for (const f of (copia.fotos || [])) {
+        try {
+          if (!f || !f.id || actuales.has(f.id) || typeof f.img !== 'string' || !/^data:image\//.test(f.img)) continue;
+          const mini = typeof f.mini === 'string' && /^data:image\//.test(f.mini) ? f.mini : '';
+          const foto = { id: String(f.id).slice(0, 40), fecha: /^\d{4}-\d{2}-\d{2}$/.test(f.fecha) ? f.fecha : hoy(),
+            pose: ['frente', 'perfil', 'espalda'].includes(f.pose) ? f.pose : 'frente', creado: String(f.creado || ''), mini, img: await dataURLABlob(f.img) };
+          if (!foto.mini) { const img = await abrirImagen(foto.img); foto.mini = fotoALienzo(img, 140, false).toDataURL('image/jpeg', 0.6); }
+          await opFotos('readwrite', a => a.put(foto));
+          nuevas++;
+        } catch (e) { /* saltamos esa foto */ }
+      }
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
+      return nuevas;
+    }
+    // Al arrancar contamos las fotos (para el aviso de la copia normal).
+    setTimeout(() => { try { leerFotos().then(f => { fotosCuenta = f.length; }).catch(() => {}); } catch (e) { /* nada */ } }, 1500);
 
     function pintarRecords() {
       const lista = document.getElementById('lista-records');
@@ -5987,7 +6251,8 @@
           await navigator.share({ files: [archivo], title: 'Copia de FitTrack', text: cifrada ? 'Copia cifrada de FitTrack' : 'Copia de FitTrack' });
           try { localStorage.setItem('ft4_lastExport', String(Date.now())); } catch (e) { /* nada */ }
           aviso.className = 'text-[11px] text-emerald-400';
-          aviso.textContent = `✓ Copia enviada${cifrada ? ' (cifrada)' : ''}. En el otro móvil: abre la app › Copia de seguridad › ⬆ Importar y elige ese archivo.`;
+          aviso.textContent = `✓ Copia enviada${cifrada ? ' (cifrada)' : ''}. En el otro móvil: abre la app › Copia de seguridad › ⬆ Importar y elige ese archivo.` +
+            (fotosCuenta ? ` Las fotos de progreso van aparte (📸 Fotos › 💾).` : '');
           pintarTituloCopia();
         } else {
           await exportarDatos();
@@ -6017,7 +6282,8 @@
       setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
       const aviso = document.getElementById('aviso-copia');
       aviso.className = 'text-[11px] text-emerald-400';
-      aviso.textContent = `Copia descargada${cifrada ? ' y cifrada' : ''}. Guárdala en un sitio seguro (Drive, correo…).`;
+      aviso.textContent = `Copia descargada${cifrada ? ' y cifrada' : ''}. Guárdala en un sitio seguro (Drive, correo…).` +
+        (fotosCuenta ? ` Tus ${fotosCuenta} fotos de progreso van aparte: 📈 Progreso › 📸 Fotos › 💾.` : '');
       try { localStorage.setItem('ft4_lastExport', String(Date.now())); } catch (e) { /* nada */ }
       pintarTituloCopia();
     }
@@ -6044,6 +6310,15 @@
             aviso.textContent = '🔒 Contraseña incorrecta para esta copia.';
             return;
           }
+        }
+        // NUEVO v77: copia de fotos de progreso -> se suman a las que ya hay
+        if (copia && copia.app === 'FitTrack' && copia.tipo === 'fotos') {
+          aviso.className = 'text-[11px] text-slate-400'; aviso.textContent = 'Importando fotos…';
+          const nuevas = await importarCopiaFotos(copia);
+          aviso.className = 'text-[11px] text-emerald-400';
+          aviso.textContent = `✓ ${nuevas} foto${nuevas === 1 ? '' : 's'} de progreso añadida${nuevas === 1 ? '' : 's'} (las repetidas se saltan). Míralas en 📈 Progreso › 📸 Fotos.`;
+          try { if (tipoEvolucion === 'fotos') pintarFotos(); } catch (e) { /* nada */ }
+          return;
         }
         if (!copia || copia.app !== 'FitTrack' || !copia.datos) throw new Error('no es una copia');
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
