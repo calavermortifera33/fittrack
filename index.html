@@ -556,6 +556,20 @@
     html body .semaforo .luz.encendida { opacity: 1; box-shadow: 0 0 6px currentColor; }
     html body .semaforo .luz-rojo.encendida { box-shadow: 0 0 6px #f43f5e; } html body .semaforo .luz-ambar.encendida { box-shadow: 0 0 6px #fbbf24; } html body .semaforo .luz-verde.encendida { box-shadow: 0 0 6px #34d399; }
     html body .sem-verde b { color: #6ee7b7; } html body .sem-ambar b { color: #fcd34d; } html body .sem-rojo b { color: #fda4af; } html body .sem-gris b { color: #94a3b8; }
+    /* NUEVO v73: gráficas de evolución */
+    html body .evo-grafica { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.8rem; padding: 2px 4px; min-height: 60px; touch-action: pan-y; }
+    html body .evo-svg { display: block; overflow: visible; }
+    html body .evo-rejilla { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+    html body .evo-eje { fill: #94a3b8; font-size: 10px; }
+    html body .evo-linea { fill: none; stroke: #34d399; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    html body .evo-punto { fill: #34d399; stroke: #0b1220; stroke-width: 2; }
+    html body .evo-ultimo { fill: #6ee7b7; stroke: #0b1220; stroke-width: 2; }
+    html body .evo-cruz { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; stroke-dasharray: 3 3; }
+    html body .evo-tip { position: absolute; top: 2px; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f1f5f9; font-size: 11px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+    html body .evo-vacio { color: #94a3b8; font-size: 11px; text-align: center; padding: 1.2rem 0.5rem; }
+    html body #evo-tipo .evo-activo { background: rgba(52, 211, 153, 0.22); border: 1px solid rgba(110, 231, 183, 0.6); color: #ecfdf5; font-weight: 700; }
+    html body #evo-ctrl-medidas:not(.hidden) { display: flex; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -975,8 +989,50 @@
       <div id="combustible-rendimiento" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5" aria-live="polite"></div>
     </details>
     <!-- NUEVO: RÉCORDS PERSONALES: tus mejores marcas por ejercicio (se celebran al batirlas) -->
-    <details id="records-personales" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🏆</span><span class="caja-texto">Récords</span><span class="caja-dato" id="records-titulo">tus marcas</span></summary>
+    <details id="records-personales" ontoggle="if (this.open) pintarEvolucion()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📈</span><span class="caja-texto">Progreso</span><span class="caja-dato" id="records-titulo">tus marcas</span></summary>
+      <!-- NUEVO v73: GRÁFICAS DE EVOLUCIÓN (peso corporal, fuerza por ejercicio y medidas) -->
+      <div id="evolucion" class="pt-1.5 space-y-1.5">
+        <div class="flex gap-1.5">
+          <div id="evo-tipo" class="flex-1 grid grid-cols-3 gap-1" role="tablist">
+            <button data-evo="peso" onclick="elegirEvolucion('peso')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">⚖️ Peso</button>
+            <button data-evo="fuerza" onclick="elegirEvolucion('fuerza')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">💪 Fuerza</button>
+            <button data-evo="medidas" onclick="elegirEvolucion('medidas')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📏 Medidas</button>
+          </div>
+          <select id="evo-periodo" onchange="pintarEvolucion()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
+            <option value="28">4 sem</option>
+            <option value="90" selected>3 meses</option>
+            <option value="365">1 año</option>
+            <option value="0">Todo</option>
+          </select>
+        </div>
+        <!-- Controles según el tipo (solo se ve el que toca) -->
+        <div id="evo-ctrl-peso" class="flex gap-1.5">
+          <input id="evo-peso-input" type="number" inputmode="decimal" step="0.1" placeholder="Tu peso hoy (kg)"
+            onkeydown="if (event.key === 'Enter') guardarPesoCorporal()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarPesoCorporal()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
+        </div>
+        <div id="evo-ctrl-fuerza" class="hidden">
+          <select id="evo-ejercicio" onchange="pintarEvolucion()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1 text-xs"></select>
+        </div>
+        <div id="evo-ctrl-medidas" class="hidden flex gap-1.5">
+          <select id="evo-medida" onchange="pintarEvolucion()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-xl px-1.5 py-1 text-xs">
+            <option value="cintura">Cintura</option>
+            <option value="pecho">Pecho</option>
+            <option value="brazo">Brazo</option>
+            <option value="muslo">Muslo</option>
+            <option value="cadera">Cadera</option>
+          </select>
+          <input id="evo-medida-input" type="number" inputmode="decimal" step="0.1" placeholder="cm hoy"
+            onkeydown="if (event.key === 'Enter') guardarMedida()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarMedida()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
+        </div>
+        <div id="evo-grafica" class="relative evo-grafica"></div>
+        <p id="evo-resumen" class="text-[11px] text-slate-300 leading-tight empty:hidden"></p>
+      </div>
+      <p class="text-[10.5px] text-slate-500 pt-1.5">🏆 Tus récords</p>
       <ul id="lista-records" class="space-y-0.5 pt-1 text-[11px]"></ul>
     </details>
 
@@ -3572,6 +3628,7 @@
       pintarCombustibleRendimiento();   // NUEVO
       try { pintarRadarConstancia(); } catch (e) { /* nunca rompe render */ }
       try { pintarRecords(); } catch (e) { /* nunca rompe render */ }
+      try { if (document.getElementById('records-personales').open) pintarEvolucion(); } catch (e) { /* nada */ }   // NUEVO v73
       try {   // NUEVO: dato de la cajita Descanso (tu descanso guardado para este tipo de ejercicio)
         const exSel = EXERCISE_DB[document.getElementById('ejercicio-select').value];
         const seg = descansoGuardado(exSel ? exSel.modality : 'calistenia');
@@ -4855,6 +4912,176 @@
         animar('record');
       } catch (e) { /* nada */ }
     }
+
+    // ---------- NUEVO v73: GRÁFICAS DE EVOLUCIÓN ----------
+    // Peso corporal ('ft4_bodyweight' = { "AAAA-MM-DD": kg }), medidas ('ft4_measures' =
+    // { "AAAA-MM-DD": { cintura, pecho, brazo, muslo, cadera } }) y fuerza (de tus series:
+    // 1RM estimado con la fórmula de Epley en pesas/lastrada; mejores reps en calistenia).
+    let tipoEvolucion = 'peso';
+    function leerObjeto(clave) {
+      try { const o = JSON.parse(localStorage.getItem(clave) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+      catch (e) { return {}; }
+    }
+    function elegirEvolucion(tipo) {
+      tipoEvolucion = ['peso', 'fuerza', 'medidas'].includes(tipo) ? tipo : 'peso';
+      pintarEvolucion();
+    }
+    function guardarPesoCorporal() {
+      try {
+        const input = document.getElementById('evo-peso-input');
+        const kg = parseFloat(String(input.value).replace(',', '.'));
+        if (!(kg > 20 && kg < 400)) { document.getElementById('evo-resumen').textContent = 'Pon un peso válido en kg (ej. 78,5).'; return; }
+        const datos = leerObjeto('ft4_bodyweight');
+        datos[fechaSeleccionada()] = Math.round(kg * 10) / 10;
+        localStorage.setItem('ft4_bodyweight', JSON.stringify(datos));
+        input.value = ''; input.blur();
+        pintarEvolucion();
+      } catch (e) { /* nada */ }
+    }
+    function guardarMedida() {
+      try {
+        const input = document.getElementById('evo-medida-input');
+        const cual = document.getElementById('evo-medida').value;
+        const cm = parseFloat(String(input.value).replace(',', '.'));
+        if (!(cm > 5 && cm < 300)) { document.getElementById('evo-resumen').textContent = 'Pon una medida válida en cm.'; return; }
+        const datos = leerObjeto('ft4_measures');
+        const dia = fechaSeleccionada();
+        datos[dia] = Object.assign({}, datos[dia], { [cual]: Math.round(cm * 10) / 10 });
+        localStorage.setItem('ft4_measures', JSON.stringify(datos));
+        input.value = ''; input.blur();
+        pintarEvolucion();
+      } catch (e) { /* nada */ }
+    }
+    // Serie de puntos [{ fecha, valor }] según el tipo elegido.
+    function serieEvolucion() {
+      if (tipoEvolucion === 'peso') {
+        const d = leerObjeto('ft4_bodyweight');
+        return { puntos: Object.keys(d).map(f => ({ fecha: f, valor: +d[f] })), unidad: 'kg', titulo: 'Peso corporal', dec: 1 };
+      }
+      if (tipoEvolucion === 'medidas') {
+        const cual = document.getElementById('evo-medida').value;
+        const d = leerObjeto('ft4_measures');
+        const nombre = document.getElementById('evo-medida').selectedOptions[0].textContent;
+        return { puntos: Object.keys(d).filter(f => d[f] && d[f][cual] > 0).map(f => ({ fecha: f, valor: +d[f][cual] })), unidad: 'cm', titulo: nombre, dec: 1 };
+      }
+      const exKey = document.getElementById('evo-ejercicio').value;
+      const ex = EXERCISE_DB[exKey];
+      if (!ex) return { puntos: [], unidad: '', titulo: 'Fuerza', dec: 0 };
+      const porDia = {};
+      state.workouts.filter(w => w.exKey === exKey).forEach(w => {
+        const v = ex.modality === 'calistenia' ? w.reps : (w.weight || 0) * (1 + w.reps / 30);
+        if (!(porDia[w.date] >= v)) porDia[w.date] = v;
+      });
+      const calis = ex.modality === 'calistenia';
+      return {
+        puntos: Object.keys(porDia).map(f => ({ fecha: f, valor: porDia[f] })),
+        unidad: calis ? 'reps' : 'kg', dec: calis ? 0 : 1,
+        titulo: calis ? `${ex.name} · mejores reps` : `${ex.name} · 1RM estimado${ex.modality === 'lastrada' ? ' (lastre)' : ''}`
+      };
+    }
+    function fechaANum(f) { const [a, m, d] = f.split('-').map(Number); return Date.UTC(a, m - 1, d) / 86400000; }
+    function pintarEvolucion() {
+      const caja = document.getElementById('evo-grafica');
+      const resumen = document.getElementById('evo-resumen');
+      if (!caja || !resumen) return;
+      try {
+        // Botones y controles
+        document.querySelectorAll('#evo-tipo [data-evo]').forEach(b => {
+          const activo = b.dataset.evo === tipoEvolucion;
+          b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+          b.className = 'mini h-8 rounded-lg text-[11px] whitespace-nowrap ' + (activo ? 'evo-activo' : 'bg-slate-800 border border-slate-700');
+        });
+        ['peso', 'fuerza', 'medidas'].forEach(t => document.getElementById('evo-ctrl-' + t).classList.toggle('hidden', t !== tipoEvolucion));
+        if (tipoEvolucion === 'fuerza') {
+          const sel = document.getElementById('evo-ejercicio');
+          const conDatos = Object.keys(EXERCISE_DB).filter(k => state.workouts.some(w => w.exKey === k));
+          const previo = sel.value || document.getElementById('ejercicio-select').value;
+          sel.innerHTML = conDatos.length
+            ? conDatos.map(k => `<option value="${k}">${escaparHTML(EXERCISE_DB[k].name)}</option>`).join('')
+            : '<option value="">Aún no hay series guardadas</option>';
+          if (conDatos.includes(previo)) sel.value = previo;
+        }
+        const pesoInput = document.getElementById('evo-peso-input');
+        const pesoHoy = leerObjeto('ft4_bodyweight')[fechaSeleccionada()];
+        pesoInput.placeholder = pesoHoy ? `Hoy: ${pesoHoy} kg (cambiar)` : 'Tu peso hoy (kg)';
+
+        const serie = serieEvolucion();
+        const dias = parseInt(document.getElementById('evo-periodo').value, 10) || 0;
+        const hoyNum = fechaANum(fechaSeleccionada());
+        let puntos = serie.puntos
+          .filter(p => p.valor > 0 && fechaANum(p.fecha) <= hoyNum && (!dias || fechaANum(p.fecha) > hoyNum - dias))
+          .sort((a, b) => a.fecha.localeCompare(b.fecha));
+        if (!puntos.length) {
+          caja.innerHTML = `<div class="evo-vacio">${tipoEvolucion === 'fuerza' ? 'Guarda series de este ejercicio y aquí verás cómo subes.' : 'Apunta tu primer dato arriba y aquí verás tu evolución.'}</div>`;
+          resumen.textContent = '';
+          return;
+        }
+        const r = v => (Math.round(v * Math.pow(10, serie.dec)) / Math.pow(10, serie.dec)).toLocaleString('es-ES');
+        // Geometría
+        const W = Math.max(240, Math.round(caja.clientWidth || 300)), H = 128;
+        const m = { izq: 34, der: 12, arr: 12, aba: 18 };
+        const xs = puntos.map(p => fechaANum(p.fecha));
+        const x0 = puntos.length > 1 ? xs[0] : xs[0] - 1, x1 = puntos.length > 1 ? xs[xs.length - 1] : xs[0] + 1;
+        let vmin = Math.min(...puntos.map(p => p.valor)), vmax = Math.max(...puntos.map(p => p.valor));
+        const marg = Math.max((vmax - vmin) * 0.15, vmax * 0.02, 0.5);
+        vmin -= marg; vmax += marg;
+        const X = x => m.izq + (x - x0) / (x1 - x0) * (W - m.izq - m.der);
+        const Y = v => m.arr + (1 - (v - vmin) / (vmax - vmin)) * (H - m.arr - m.aba);
+        const pts = puntos.map(p => [X(fechaANum(p.fecha)), Y(p.valor)]);
+        const linea = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+        const area = linea + ` L${pts[pts.length - 1][0].toFixed(1)} ${H - m.aba} L${pts[0][0].toFixed(1)} ${H - m.aba} Z`;
+        const rejilla = [0, 0.5, 1].map(t => {
+          const v = vmin + marg + t * (vmax - vmin - 2 * marg);
+          const y = Y(v).toFixed(1);
+          return `<line x1="${m.izq}" x2="${W - m.der}" y1="${y}" y2="${y}" class="evo-rejilla"/><text x="${m.izq - 5}" y="${(+y + 3.5).toFixed(1)}" text-anchor="end" class="evo-eje">${r(v)}</text>`;
+        }).join('');
+        const fc = f => fechaCorta(f);
+        const ejeX = `<text x="${m.izq}" y="${H - 4}" class="evo-eje">${fc(puntos[0].fecha)}</text>` +
+          (puntos.length > 1 ? `<text x="${W - m.der}" y="${H - 4}" text-anchor="end" class="evo-eje">${fc(puntos[puntos.length - 1].fecha)}</text>` : '');
+        const marcas = puntos.length <= 40
+          ? pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" class="evo-punto"/>`).join('') : '';
+        const u = pts[pts.length - 1];
+        caja.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="evo-svg" role="img"
+            aria-label="${escaparHTML(serie.titulo)}: ${puntos.length} registros, último ${r(puntos[puntos.length - 1].valor)} ${serie.unidad}">
+          <defs><linearGradient id="evo-relleno" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0.28"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+          ${rejilla}${ejeX}
+          <path d="${area}" fill="url(#evo-relleno)"/>
+          <path d="${linea}" class="evo-linea"/>
+          ${marcas}
+          <circle cx="${u[0].toFixed(1)}" cy="${u[1].toFixed(1)}" r="4.5" class="evo-ultimo"/>
+          <line id="evo-cruz" x1="0" x2="0" y1="${m.arr}" y2="${H - m.aba}" class="evo-cruz" visibility="hidden"/>
+          <circle id="evo-foco" r="5" class="evo-ultimo" visibility="hidden"/>
+        </svg><div id="evo-tip" class="evo-tip hidden"></div>`;
+        // Toque/ratón: cruz y valor del punto más cercano.
+        const svg = caja.querySelector('svg'), tip = document.getElementById('evo-tip');
+        const cruz = document.getElementById('evo-cruz'), foco = document.getElementById('evo-foco');
+        const mover = ev => {
+          const rect = svg.getBoundingClientRect();
+          const x = (ev.clientX - rect.left) / rect.width * W;
+          let i = 0; pts.forEach((p, k) => { if (Math.abs(p[0] - x) < Math.abs(pts[i][0] - x)) i = k; });
+          cruz.setAttribute('x1', pts[i][0]); cruz.setAttribute('x2', pts[i][0]); cruz.setAttribute('visibility', 'visible');
+          foco.setAttribute('cx', pts[i][0]); foco.setAttribute('cy', pts[i][1]); foco.setAttribute('visibility', 'visible');
+          tip.textContent = `${fechaBonita(puntos[i].fecha)} · ${r(puntos[i].valor)} ${serie.unidad}`;
+          tip.classList.remove('hidden');
+          const izq = pts[i][0] / W * rect.width;
+          tip.style.left = Math.min(Math.max(izq, 60), rect.width - 60) + 'px';
+        };
+        const salir = () => { cruz.setAttribute('visibility', 'hidden'); foco.setAttribute('visibility', 'hidden'); tip.classList.add('hidden'); };
+        svg.addEventListener('pointermove', mover);
+        svg.addEventListener('pointerdown', mover);
+        svg.addEventListener('pointerleave', salir);
+        // Resumen: inicio → ahora y cambio
+        const ini = puntos[0].valor, fin = puntos[puntos.length - 1].valor, dif = fin - ini;
+        const signo = dif > 0 ? '+' : dif < 0 ? '−' : '±';
+        resumen.innerHTML = `<b>${escaparHTML(serie.titulo)}</b> · ${puntos.length > 1
+          ? `${r(ini)} → <b>${r(fin)} ${serie.unidad}</b> <span class="text-slate-400">(${signo}${r(Math.abs(dif))} ${serie.unidad} en ${Math.round(fechaANum(puntos[puntos.length - 1].fecha) - fechaANum(puntos[0].fecha))} días)</span>`
+          : `<b>${r(fin)} ${serie.unidad}</b> <span class="text-slate-400">· apunta más días para ver la línea</span>`}`;
+      } catch (e) {
+        caja.innerHTML = '';
+        resumen.textContent = 'No se pudo dibujar la gráfica.';
+      }
+    }
+
     function pintarRecords() {
       const lista = document.getElementById('lista-records');
       const titulo = document.getElementById('records-titulo');
@@ -5270,7 +5497,7 @@
     try { pintarMusica(); pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
@@ -5317,7 +5544,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
