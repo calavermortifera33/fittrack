@@ -524,6 +524,17 @@
     html body #cajitas-nutri-arriba > details:first-child:not([open]) .caja-icono { font-size: 38px; }
     html body #seccion-nutri #bloque-agua button.h-9 { height: 2rem; }
     html body #seccion-nutri #bloque-anadir .bloque-oscuro > * + * { margin-top: 0.35rem; }
+    /* NUEVO v64: comidas del día en un recuadro compacto de altura fija con scroll interno; una línea por alimento */
+    html body #bloque-comidas { padding: 0.3rem 0.35rem; }
+    html body #lista-comidas { height: 4.15rem; max-height: 4.15rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; padding-right: 2px; }
+    html body #lista-comidas > * + * { margin-top: 0.25rem !important; }
+    html body #lista-comidas > li { padding: 0.3rem 0.6rem !important; min-height: 1.85rem; white-space: nowrap; border-radius: 0.75rem;
+      background: rgba(0, 0, 0, 0.28) !important; border: 1px solid rgba(255, 255, 255, 0.06); }
+    html body #lista-comidas > li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+    html body #lista-comidas > li > span.shrink-0 { gap: 0.6rem; }
+    html body #lista-comidas::-webkit-scrollbar { width: 3px; }
+    html body #lista-comidas::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 3px; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
