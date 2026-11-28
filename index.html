@@ -585,6 +585,9 @@
     html body .foto-eti { position: absolute; top: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; background: rgba(2, 6, 23, 0.72); pointer-events: none; }
     html body .foto-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     html body .foto-lado .foto-comp { aspect-ratio: 3 / 4; max-height: 40vh; }
+    html body .semaforo.sem-boton { cursor: pointer; font: inherit; animation: sem-latido 1.8s ease-in-out infinite; }
+    @keyframes sem-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } 50% { box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.35); } }
+    @media (prefers-reduced-motion: reduce) { html body .semaforo.sem-boton { animation: none; } }
     html body #evo-tipo .evo-activo { background: rgba(52, 211, 153, 0.22); border: 1px solid rgba(110, 231, 183, 0.6); color: #ecfdf5; font-weight: 700; }
     html body #evo-ctrl-medidas:not(.hidden) { display: flex; }
     /* NUEVO v74: rutinas */
@@ -954,11 +957,41 @@
         <option value="press_banca">Press de banca / mancuernas</option>
         <option value="remo_pesa">Remo con pesa / barra</option>
       </optgroup>
-      <optgroup label="3. Calistenia peso corporal (sin lastre)">
-        <option value="flexiones">Flexiones estándar</option>
-        <option value="dominadas_libre">Dominadas libres</option>
-        <option value="fondos_libre">Fondos en paralelas (sin lastre)</option>
-        <option value="sentadilla_libre">Sentadilla libre</option>
+      <!-- MEJORADO v78: calistenia por NIVELES (el semáforo te dice cuándo pasar al siguiente) -->
+      <optgroup label="3a. Empuje por niveles (flexiones → fondos)">
+        <option value="flex_inclinadas">1 · Flexiones inclinadas (manos altas)</option>
+        <option value="flexiones">2 · Flexiones estándar</option>
+        <option value="flex_diamante">3 · Flexiones diamante</option>
+        <option value="flex_declinadas">4 · Flexiones declinadas (pies altos)</option>
+        <option value="flex_arquero">5 · Flexiones arquero</option>
+        <option value="fondos_libre">6 · Fondos en paralelas (sin lastre)</option>
+      </optgroup>
+      <optgroup label="3b. Tirón por niveles (dominadas → muscle-up)">
+        <option value="remo_invertido">1 · Remo invertido (australianas)</option>
+        <option value="dominadas_negativas">2 · Dominadas negativas</option>
+        <option value="dominadas_libre">3 · Dominadas libres</option>
+        <option value="dominadas_pecho">4 · Dominadas pecho a la barra</option>
+        <option value="muscle_up_negativo">5 · Muscle-up negativo / con banda</option>
+        <option value="muscle_up">6 · Muscle-up</option>
+      </optgroup>
+      <optgroup label="3c. Front lever por niveles (segundos)">
+        <option value="fl_tuck">1 · Front lever encogido (tuck)</option>
+        <option value="fl_adv_tuck">2 · Front lever tuck avanzado</option>
+        <option value="fl_una_pierna">3 · Front lever a una pierna</option>
+        <option value="fl_straddle">4 · Front lever piernas abiertas</option>
+        <option value="fl_completo">5 · Front lever completo</option>
+      </optgroup>
+      <optgroup label="3d. Pino por niveles (segundos)">
+        <option value="pino_pared_espalda">1 · Pino de espaldas a la pared</option>
+        <option value="pino_pared_pecho">2 · Pino pecho a la pared</option>
+        <option value="pino_libre">3 · Pino libre</option>
+        <option value="flex_pino">4 · Flexiones en pino (pared, reps)</option>
+      </optgroup>
+      <optgroup label="3e. Pierna por niveles (→ pistol)">
+        <option value="sentadilla_libre">1 · Sentadilla libre</option>
+        <option value="sentadilla_bulgara">2 · Sentadilla búlgara</option>
+        <option value="pistol_asistida">3 · Pistol asistida (agarrado)</option>
+        <option value="pistol">4 · Pistol squat</option>
       </optgroup>
       <optgroup label="4. Calistenia lastrada (peso corporal + lastre)">
         <option value="dominadas_lastradas">Dominadas lastradas</option>
@@ -1629,11 +1662,76 @@
       dominadas_libre: { name: 'Dominadas libres', modality: 'calistenia', minReps: 6, maxReps: 12, nextVariant: 'dominadas estrictas lentas o pasar a dominadas lastradas' },
       fondos_libre: { name: 'Fondos en paralelas (sin lastre)', modality: 'calistenia', minReps: 8, maxReps: 15, nextVariant: 'fondos con pausa abajo o pasar a fondos lastrados' },
       sentadilla_libre: { name: 'Sentadilla libre', modality: 'calistenia', minReps: 15, maxReps: 25, nextVariant: 'sentadilla búlgara o tempo controlado' },
+      // NUEVO v78: niveles de las escaleras de calistenia (unidad 's' = segundos aguantando)
+      flex_inclinadas: { name: 'Flexiones inclinadas', modality: 'calistenia', minReps: 10, maxReps: 20 },
+      flex_diamante: { name: 'Flexiones diamante', modality: 'calistenia', minReps: 8, maxReps: 15 },
+      flex_declinadas: { name: 'Flexiones declinadas', modality: 'calistenia', minReps: 8, maxReps: 15 },
+      flex_arquero: { name: 'Flexiones arquero', modality: 'calistenia', minReps: 5, maxReps: 10 },
+      remo_invertido: { name: 'Remo invertido', modality: 'calistenia', minReps: 8, maxReps: 15 },
+      dominadas_negativas: { name: 'Dominadas negativas', modality: 'calistenia', minReps: 3, maxReps: 6 },
+      dominadas_pecho: { name: 'Dominadas pecho a la barra', modality: 'calistenia', minReps: 5, maxReps: 10 },
+      muscle_up_negativo: { name: 'Muscle-up negativo / con banda', modality: 'calistenia', minReps: 3, maxReps: 5 },
+      muscle_up: { name: 'Muscle-up', modality: 'calistenia', minReps: 1, maxReps: 5, nextVariant: 'muscle-ups más limpios y lentos o con lastre' },
+      fl_tuck: { name: 'Front lever encogido', modality: 'calistenia', unidad: 's', minReps: 8, maxReps: 15 },
+      fl_adv_tuck: { name: 'Front lever tuck avanzado', modality: 'calistenia', unidad: 's', minReps: 6, maxReps: 12 },
+      fl_una_pierna: { name: 'Front lever a una pierna', modality: 'calistenia', unidad: 's', minReps: 5, maxReps: 10 },
+      fl_straddle: { name: 'Front lever piernas abiertas', modality: 'calistenia', unidad: 's', minReps: 4, maxReps: 8 },
+      fl_completo: { name: 'Front lever completo', modality: 'calistenia', unidad: 's', minReps: 3, maxReps: 10, nextVariant: 'repeticiones de front lever (subidas) o más segundos' },
+      pino_pared_espalda: { name: 'Pino de espaldas a la pared', modality: 'calistenia', unidad: 's', minReps: 20, maxReps: 45 },
+      pino_pared_pecho: { name: 'Pino pecho a la pared', modality: 'calistenia', unidad: 's', minReps: 20, maxReps: 45 },
+      pino_libre: { name: 'Pino libre', modality: 'calistenia', unidad: 's', minReps: 5, maxReps: 30 },
+      flex_pino: { name: 'Flexiones en pino', modality: 'calistenia', minReps: 3, maxReps: 10, nextVariant: 'flexiones en pino con más recorrido (déficit)' },
+      sentadilla_bulgara: { name: 'Sentadilla búlgara', modality: 'calistenia', minReps: 8, maxReps: 15 },
+      pistol_asistida: { name: 'Pistol asistida', modality: 'calistenia', minReps: 5, maxReps: 10 },
+      pistol: { name: 'Pistol squat', modality: 'calistenia', minReps: 3, maxReps: 10, nextVariant: 'pistol con mochila (lastre) o más lento' },
 
       dominadas_lastradas: { name: 'Dominadas lastradas', modality: 'lastrada', minReps: 5, maxReps: 10, stepKg: 2.5 },
       fondos_lastrados: { name: 'Fondos en paralelas lastrados', modality: 'lastrada', minReps: 6, maxReps: 12, stepKg: 2.5 },
       flexiones_lastradas: { name: 'Flexiones lastradas', modality: 'lastrada', minReps: 8, maxReps: 15, stepKg: 2.5 }
     };
+
+    // NUEVO v78: ESCALERAS DE CALISTENIA. Pasas de nivel al hacer 3 series en el tope del rango.
+    const SERIES_NIVEL = 3;
+    const ESCALERAS = {
+      empuje: { nombre: 'Empuje', niveles: ['flex_inclinadas', 'flexiones', 'flex_diamante', 'flex_declinadas', 'flex_arquero', 'fondos_libre'] },
+      tiron: { nombre: 'Tirón', niveles: ['remo_invertido', 'dominadas_negativas', 'dominadas_libre', 'dominadas_pecho', 'muscle_up_negativo', 'muscle_up'] },
+      front: { nombre: 'Front lever', niveles: ['fl_tuck', 'fl_adv_tuck', 'fl_una_pierna', 'fl_straddle', 'fl_completo'] },
+      pino: { nombre: 'Pino', niveles: ['pino_pared_espalda', 'pino_pared_pecho', 'pino_libre', 'flex_pino'] },
+      pierna: { nombre: 'Pierna', niveles: ['sentadilla_libre', 'sentadilla_bulgara', 'pistol_asistida', 'pistol'] }
+    };
+    Object.keys(ESCALERAS).forEach(id => ESCALERAS[id].niveles.forEach((k, i, lista) => {
+      if (EXERCISE_DB[k]) Object.assign(EXERCISE_DB[k], { escalera: id, nivel: i + 1, siguiente: lista[i + 1] || null });
+    }));
+    const unidadEx = ex => (ex && ex.unidad === 's') ? 's' : 'reps';
+    // ¿Este registro "aprueba" el nivel? (3 series en el tope)
+    const nivelSuperado = (ex, w) => !!(ex && w && w.reps >= ex.maxReps && w.sets >= SERIES_NIVEL);
+    function subirNivel(key) {
+      try {
+        const ex = EXERCISE_DB[key];
+        if (!ex) return;
+        document.getElementById('ejercicio-select').value = key;
+        actualizarFormularioEjercicio();
+        const aviso = document.getElementById('aviso-entreno');
+        aviso.className = 'text-[11px] text-emerald-400 font-semibold';
+        aviso.textContent = `⬆ ¡Nivel ${ex.nivel}! ${ex.name}: empieza en ${SERIES_NIVEL}×${ex.minReps} ${unidadEx(ex)} y sube hasta ${ex.maxReps}.`;
+        animar('record');
+      } catch (e) { /* nada */ }
+    }
+    // NUEVO v78: tu PESO CORPORAL en una fecha (el último apuntado antes; si no, el primero que haya).
+    function pesoCorporalEn(fecha) {
+      try {
+        const d = leerObjeto('ft4_bodyweight');
+        const fechas = Object.keys(d).filter(f => +d[f] > 0).sort();
+        if (!fechas.length) return null;
+        const antes = fechas.filter(f => f <= fecha);
+        return +d[antes.length ? antes[antes.length - 1] : fechas[0]];
+      } catch (e) { return null; }
+    }
+    // Fuerza REAL en lastrada: (tu peso + lastre) × (1 + reps/30). Null si no sabemos tu peso.
+    function unoRMReal(w) {
+      const pc = pesoCorporalEn(w.date);
+      return pc ? (pc + (w.weight || 0)) * (1 + (w.reps || 0) / 30) : null;
+    }
 
     // Objetivos por defecto. Los que tú guardes desde la pantalla se guardan
     // en el navegador ('ft4_targets') y tienen prioridad sobre estos.
@@ -3322,6 +3420,8 @@
       const info = document.getElementById('info-modalidad');
       const ultimo = historialDe(exKey)[0];
 
+      // NUEVO v78: en los ejercicios de aguantar (front lever, pino) las "reps" son segundos.
+      try { const et = document.querySelector('label[for="reps-input"]'); if (et) et.textContent = unidadEx(ex) === 's' ? 'Segundos' : 'Reps'; } catch (e) { /* nada */ }
       // Paso 1: dejamos el formulario limpio.
       pesoInput.value = '';
       seriesInput.value = '';
@@ -3333,13 +3433,14 @@
         pesoInput.disabled = true;
         labelCarga.textContent = 'Sin carga';
         pesoInput.placeholder = '—';
-        info.textContent = `Calistenia sin lastre · Rango objetivo: ${ex.minReps}–${ex.maxReps} reps. Progresa subiendo reps o variante.`;
+        info.textContent = `Calistenia sin lastre · Rango objetivo: ${ex.minReps}–${ex.maxReps} ${unidadEx(ex)}. Progresa subiendo ${unidadEx(ex) === 's' ? 'segundos' : 'reps'} o variante.`;
+        try { pintarEscaleraInfo(ex); } catch (e) { /* nada */ }
       } else if (ex.modality === 'lastrada') {
         campoCarga.classList.remove('opacity-40');
         pesoInput.disabled = false;
         labelCarga.textContent = 'Lastre (+kg)';
         pesoInput.placeholder = '5';
-        info.textContent = `Calistenia lastrada · Rango objetivo: ${ex.minReps}–${ex.maxReps} reps. Al llegar al tope, sube +${ex.stepKg} kg de lastre. Apunta solo el peso que cuelgas, no tu peso corporal.`;
+        info.textContent = `Calistenia lastrada · Rango objetivo: ${ex.minReps}–${ex.maxReps} reps. Al llegar al tope, sube +${ex.stepKg} kg de lastre. Apunta solo el peso que cuelgas: la app le suma tu peso corporal (⚖️ en 📈 Progreso) para calcular tu fuerza real.`;
       } else {
         campoCarga.classList.remove('opacity-40');
         pesoInput.disabled = false;
@@ -3363,11 +3464,24 @@
 
     // MEJORADO v66: debajo del selector, tu ÚLTIMA MARCA (peso · series · reps · fecha), qué toca hoy
     // y tu NOTA RÁPIDA de ese ejercicio (📝, guardada en 'ft4_exNotes').
+    // NUEVO v78: en ℹ️ Rango, la escalera completa con lo que ya has superado.
+    function pintarEscaleraInfo(ex) {
+      const info = document.getElementById('info-modalidad');
+      if (!info || !ex || !ex.escalera) return;
+      const esc = ESCALERAS[ex.escalera];
+      const pasos = esc.niveles.map(k => {
+        const e = EXERCISE_DB[k];
+        const hecho = state.workouts.some(w => w.exKey === k && nivelSuperado(e, w));
+        const actual = e === ex;
+        return `<li class="${actual ? 'text-slate-100 font-semibold' : hecho ? 'text-emerald-300' : 'text-slate-500'}">${hecho ? '✓' : actual ? '●' : '○'} ${e.nivel}. ${escaparHTML(e.name)} <span class="text-slate-500 font-normal">· ${SERIES_NIVEL}×${e.maxReps} ${unidadEx(e)}</span></li>`;
+      }).join('');
+      info.insertAdjacentHTML('beforeend', `<span class="block pt-1 text-slate-300">🪜 Escalera de ${escaparHTML(esc.nombre)} (pasas con ${SERIES_NIVEL} series en el tope):</span><ul class="leading-snug">${pasos}</ul>`);
+    }
     function marcaCompacta(ex, w) {
       const partes = [];
       if (ex.modality === 'pesas') partes.push(`${w.weight} kg`);
       if (ex.modality === 'lastrada') partes.push(`+${w.weight} kg`);
-      partes.push(`${w.sets} ${w.sets === 1 ? 'serie' : 'series'}`, `${w.reps} reps`);
+      partes.push(`${w.sets} ${w.sets === 1 ? 'serie' : 'series'}`, `${w.reps} ${unidadEx(ex)}`);
       return partes.join(' · ');
     }
     function fechaCorta(fechaTexto) {
@@ -3383,6 +3497,20 @@
         if (!ex || !ultimo) return { luz: 'gris', texto: 'Empezar', tip: 'Aún no hay registros: apunta tu primera serie.' };
         const conCarga = ex.modality === 'pesas' || ex.modality === 'lastrada';
         const diaMalo = ['cansado', 'agujetas'].includes(sensacionDe(fechaSeleccionada()));
+        // NUEVO v78: escaleras de calistenia -> 3 series en el tope = pasar de nivel
+        if (ex.escalera) {
+          const u = unidadEx(ex), sig = ex.siguiente ? EXERCISE_DB[ex.siguiente] : null;
+          if (nivelSuperado(ex, ultimo)) {
+            if (diaMalo) return { luz: 'ambar', texto: 'Mantén hoy', tip: 'Ya puedes subir de nivel, pero hoy es un día flojo: súbelo el próximo día bueno.' };
+            return sig
+              ? { luz: 'verde', texto: 'Sube nivel', siguiente: ex.siguiente, tip: `Dominas este nivel (${SERIES_NIVEL}×${ex.maxReps} ${u}). Toca para pasar a ${sig.name}.` }
+              : { luz: 'verde', texto: '¡Dominado!', tip: `Último nivel superado. Sigue con: ${ex.nextVariant || 'más series o más lento'}.` };
+          }
+          if (ultimo.reps >= ex.maxReps) return { luz: 'ambar', texto: 'Suma series', tip: `Ya llegas a ${ex.maxReps} ${u}: hazlo en ${SERIES_NIVEL} series para pasar de nivel.` };
+          if (ultimo.reps >= ex.minReps) return { luz: 'ambar', texto: u === 's' ? 'Suma seg' : 'Suma reps', tip: `Dentro del rango: busca ${ultimo.reps + 1}–${ex.maxReps} ${u} en ${SERIES_NIVEL} series.` };
+          const prev = ex.nivel > 1 ? EXERCISE_DB[ESCALERAS[ex.escalera].niveles[ex.nivel - 2]] : null;
+          return { luz: 'rojo', texto: 'Asentar', tip: `Por debajo de ${ex.minReps} ${u}: practica aquí${prev ? ` o vuelve a ${prev.name}` : ''} hasta llegar al rango.` };
+        }
         if (ultimo.reps >= ex.maxReps) {
           if (diaMalo) return { luz: 'ambar', texto: 'Mantén hoy', tip: `Tocaba subir, pero hoy es un día flojo: mantén y súbelo el próximo día bueno.` };
           return { luz: 'verde', texto: conCarga ? 'Sube peso' : 'Sube nivel',
@@ -3394,6 +3522,10 @@
     }
     function htmlSemaforo(sem) {
       const luces = ['rojo', 'ambar', 'verde'].map(l => `<i class="luz luz-${l}${sem.luz === l ? ' encendida' : ''}"></i>`).join('');
+      // NUEVO v78: si toca subir de nivel, el semáforo es un botón que te lleva al siguiente
+      if (sem.siguiente && EXERCISE_DB[sem.siguiente]) {
+        return `<button type="button" onclick="subirNivel('${sem.siguiente}')" class="semaforo sem-boton shrink-0 sem-${sem.luz}" title="${escaparHTML(sem.tip)}"><span class="luces" aria-hidden="true">${luces}</span><b>${escaparHTML(sem.texto)} ›</b></button>`;
+      }
       return `<span class="semaforo shrink-0 sem-${sem.luz}" title="${escaparHTML(sem.tip)}"><span class="luces" aria-hidden="true">${luces}</span><b>${escaparHTML(sem.texto)}</b></span>`;
     }
 
@@ -3467,27 +3599,39 @@
       if (ex.modality === 'pesas' || ex.modality === 'lastrada') {
         const cargaActual = (weight === null || isNaN(weight)) ? 0 : weight;
         const etiquetaCarga = ex.modality === 'lastrada' ? `+${cargaActual} kg lastre` : `${cargaActual} kg`;
+        // NUEVO v78: en lastrada, tu fuerza real (cuerpo + lastre) va en la ayuda
+        let real = '';
+        try {
+          const pc = ex.modality === 'lastrada' ? pesoCorporalEn(fechaSeleccionada()) : null;
+          if (pc) real = ` Fuerza real: ${Math.round(pc + cargaActual)} kg movidos (${pc} kg tú + ${cargaActual} kg).`;
+        } catch (e) { real = ''; }
 
         if (reps >= ex.maxReps) {
           const nextKg = +(cargaActual + ex.stepKg).toFixed(2);
           const etiquetaNext = ex.modality === 'lastrada' ? `+${nextKg} kg de lastre` : `${nextKg} kg`;
           return {
             badge: ex.modality === 'lastrada' ? `Próx: +${nextKg} kg` : `Próx: ${nextKg} kg`,
-            tip: `Tope de ${ex.maxReps} reps alcanzado (${etiquetaCarga}). Sube a ${etiquetaNext} y apunta a ${ex.minReps} reps.`
+            tip: `Tope de ${ex.maxReps} reps alcanzado (${etiquetaCarga}). Sube a ${etiquetaNext} y apunta a ${ex.minReps} reps.${real}`
           };
         }
         if (reps >= ex.minReps) {
           return {
             badge: `Mantener ${etiquetaCarga}`,
-            tip: `Dentro del rango (${ex.minReps}–${ex.maxReps}). Mantén ${etiquetaCarga} y busca ${reps + 1}–${ex.maxReps} reps.`
+            tip: `Dentro del rango (${ex.minReps}–${ex.maxReps}). Mantén ${etiquetaCarga} y busca ${reps + 1}–${ex.maxReps} reps.${real}`
           };
         }
         return {
           badge: `Consolidar ${etiquetaCarga}`,
-          tip: `Sigue con ${etiquetaCarga} hasta alcanzar al menos ${ex.minReps} reps con buena técnica.`
+          tip: `Sigue con ${etiquetaCarga} hasta alcanzar al menos ${ex.minReps} reps con buena técnica.${real}`
         };
       }
 
+      // NUEVO v78: escalera de niveles
+      if (ex.escalera) {
+        const u = unidadEx(ex), total = ESCALERAS[ex.escalera].niveles.length, sig = ex.siguiente ? EXERCISE_DB[ex.siguiente] : null;
+        if (nivelSuperado(ex, { reps, sets })) return { badge: sig ? `Nv ${ex.nivel}/${total} ✓ · Próx: ${sig.name}` : `Nv ${total}/${total} ✓ dominado`, tip: sig ? `Pasa a ${sig.name}.` : (ex.nextVariant || '') };
+        return { badge: `Nv ${ex.nivel}/${total} · meta ${SERIES_NIVEL}×${ex.maxReps} ${u}`, tip: `Para subir de nivel: ${SERIES_NIVEL} series de ${ex.maxReps} ${u} con buena técnica.` };
+      }
       // Calistenia estándar sin lastre
       if (reps >= ex.maxReps) {
         return {
@@ -3510,7 +3654,7 @@
     function detalleEntreno(ex, w) {
       if (ex.modality === 'pesas') return `${w.sets}x${w.reps} con ${w.weight} kg`;
       if (ex.modality === 'lastrada') return `${w.sets}x${w.reps} con +${w.weight} kg`;
-      return `${w.sets}x${w.reps} reps`;
+      return `${w.sets}x${w.reps} ${unidadEx(ex)}`;
     }
 
     function addFood() {
@@ -5356,6 +5500,7 @@
         if (!ex || !previos.length) return null;   // el primer registro no cuenta como récord
         const antes = mejorDe(previos, ex);
         if (ex.modality === 'calistenia') {
+          if (unidadEx(ex) === 's') return nuevo.reps > antes.reps.reps ? `Récord: ${nuevo.reps} s aguantando (antes ${antes.reps.reps} s)` : null;
           return nuevo.reps > antes.reps.reps ? `Récord de reps: ${nuevo.reps} (antes ${antes.reps.reps})` : null;
         }
         if (isNaN(nuevo.weight)) return null;
@@ -5436,15 +5581,18 @@
       const ex = EXERCISE_DB[exKey];
       if (!ex) return { puntos: [], unidad: '', titulo: 'Fuerza', dec: 0 };
       const porDia = {};
+      // NUEVO v78: en lastrada, si sabemos tu peso corporal, se usa la fuerza REAL (cuerpo + lastre)
+      const conCuerpo = ex.modality === 'lastrada' && Object.keys(leerObjeto('ft4_bodyweight')).length > 0;
       state.workouts.filter(w => w.exKey === exKey).forEach(w => {
-        const v = ex.modality === 'calistenia' ? w.reps : (w.weight || 0) * (1 + w.reps / 30);
+        const v = ex.modality === 'calistenia' ? w.reps : conCuerpo ? (unoRMReal(w) || 0) : (w.weight || 0) * (1 + w.reps / 30);
         if (!(porDia[w.date] >= v)) porDia[w.date] = v;
       });
       const calis = ex.modality === 'calistenia';
       return {
         puntos: Object.keys(porDia).map(f => ({ fecha: f, valor: porDia[f] })),
-        unidad: calis ? 'reps' : 'kg', dec: calis ? 0 : 1,
-        titulo: calis ? `${ex.name} · mejores reps` : `${ex.name} · 1RM estimado${ex.modality === 'lastrada' ? ' (lastre)' : ''}`
+        unidad: calis ? unidadEx(ex) : 'kg', dec: calis ? 0 : 1,
+        titulo: calis ? `${ex.name} · ${unidadEx(ex) === 's' ? 'mejor tiempo' : 'mejores reps'}`
+          : `${ex.name} · 1RM ${ex.modality === 'lastrada' ? (conCuerpo ? 'real (tú + lastre)' : 'del lastre (apunta tu peso en ⚖️ para ver la fuerza real)') : 'estimado'}`
       };
     }
     function fechaANum(f) { const [a, m, d] = f.split('-').map(Number); return Date.UTC(a, m - 1, d) / 86400000; }
@@ -5793,9 +5941,14 @@
           const dato = document.createElement('span');
           dato.className = 'shrink-0 text-amber-200';
           if (ex.modality === 'calistenia') {
-            dato.textContent = `${m.reps.reps} reps · ${fechaBonita(m.reps.date)}`;
+            dato.textContent = `${m.reps.reps} ${unidadEx(ex)} · ${fechaBonita(m.reps.date)}`;
           } else {
-            const extra = ex.modality === 'pesas' ? ` · 1RM≈${unoRM(m.rm).toFixed(0)}` : '';
+            let extra = ex.modality === 'pesas' ? ` · 1RM≈${unoRM(m.rm).toFixed(0)}` : '';
+            // NUEVO v78: en lastrada, 1RM real con tu peso corporal
+            if (ex.modality === 'lastrada') {
+              const reales = regs.map(unoRMReal).filter(v => v);
+              if (reales.length) extra = ` · 1RM≈${Math.max(...reales).toFixed(0)}`;
+            }
             dato.textContent = `${ex.modality === 'lastrada' ? '+' : ''}${m.peso.weight} kg × ${m.peso.reps}${extra}`;
             dato.title = fechaBonita(m.peso.date);
           }
