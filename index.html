@@ -585,6 +585,17 @@
     html body .foto-eti { position: absolute; top: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; background: rgba(2, 6, 23, 0.72); pointer-events: none; }
     html body .foto-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     html body .foto-lado .foto-comp { aspect-ratio: 3 / 4; max-height: 40vh; }
+    /* NUEVO v79: carga por músculo */
+    html body .musculo { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 2px 0 4px; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+    html body .musculo b { font-size: 12px; line-height: 1.1; color: #f1f5f9; }
+    html body .musculo span { font-size: 9px; line-height: 1.1; color: #94a3b8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html body .musculo i { position: absolute; left: 0; bottom: 0; height: 3px; background: #64748b; }
+    html body .musculo.musc-bien i { background: #34d399; }
+    html body .musculo.musc-corto i { background: #fbbf24; }
+    html body .musculo.musc-pasado i { background: #fb7185; }
+    html body .musculo.musc-pasado { border-color: rgba(251, 113, 133, 0.5); }
+    html body .musculo.musc-nada b { color: #64748b; }
+    html body #cadena .evo-activo { background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(125, 211, 252, 0.6); color: #f0f9ff; font-weight: 700; }
     html body .semaforo.sem-boton { cursor: pointer; font: inherit; animation: sem-latido 1.8s ease-in-out infinite; }
     @keyframes sem-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } 50% { box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.35); } }
     @media (prefers-reduced-motion: reduce) { html body .semaforo.sem-boton { animation: none; } }
@@ -1202,7 +1213,7 @@
     <!-- NUEVO: IA DE POSTURA Y REPETICIONES (opcional). No carga cámara ni IA hasta que lo abres.
          Todo se analiza en tu móvil: el vídeo no sale de él. -->
     <!-- NUEVO: cajita de DESCANSO: elige tu descanso y arráncalo de un toque -->
-    <details id="desplegable-descanso">
+    <details id="desplegable-descanso" ontoggle="if (this.open) pintarCadena()">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">⏱️</span><span class="caja-texto">Descanso</span><span class="caja-dato" id="descanso-resumen">90 s</span></summary>
       <div class="grid grid-cols-4 gap-1.5 pt-1.5">
         <button onclick="fijarDescanso(60); this.closest('details').open = false;" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-xs">60s</button>
@@ -1211,6 +1222,26 @@
         <button onclick="fijarDescanso(180); this.closest('details').open = false;" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-xs">3 min</button>
       </div>
       <button onclick="iniciarDescanso(); this.closest('details').open = false;" class="mini mt-1.5 w-full h-9 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs">▶ Empezar descanso</button>
+      <!-- NUEVO v79: SUPERSERIES Y CIRCUITOS. Al guardar una serie, la app pasa sola al siguiente
+           ejercicio (con una transición corta) y el descanso largo llega al acabar la ronda. -->
+      <div id="cadena" class="pt-1.5 space-y-1 text-[11px]">
+        <div class="grid grid-cols-3 gap-1" role="group" aria-label="Modo de encadenar">
+          <button data-cadena="normal" onclick="elegirModoCadena('normal')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">Normal</button>
+          <button data-cadena="superserie" onclick="elegirModoCadena('superserie')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">🔗 Superserie</button>
+          <button data-cadena="circuito" onclick="elegirModoCadena('circuito')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">🔁 Circuito</button>
+        </div>
+        <div id="cadena-detalle" class="hidden space-y-1">
+          <ol id="cadena-lista" class="space-y-0.5"></ol>
+          <div class="flex gap-1">
+            <button onclick="anadirACadena()" class="mini flex-1 h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">＋ Ejercicio actual</button>
+            <button id="cadena-rutina" onclick="cadenaDesdeRutina()" class="mini hidden flex-1 h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">📋 Mi rutina</button>
+            <select id="cadena-transicion" onchange="guardarCadena({ transicion: +this.value })" aria-label="Pausa entre ejercicios" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1 h-8 text-[11px]">
+              <option value="0">sin pausa</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option>
+            </select>
+          </div>
+          <p id="cadena-ayuda" class="text-slate-400 leading-tight"></p>
+        </div>
+      </div>
     </details>
     <!-- MEJORADO v65: cajita de MÚSICA / VANCED MOD: en Android abre directamente la app Vanced o ReVanced
          (intent con su paquete) con tu playlist o búsqueda. Se guarda en este móvil. -->
@@ -3901,7 +3932,8 @@
       const prog = ajustarProgresionPorSensacion(ex, { weight, reps, sets }, calcularProgresion(ex, { weight, reps, sets }), sensacionDe(fechaSeleccionada()));
       aviso.className = 'text-[11px] text-emerald-400';
       aviso.textContent = `Guardado ✓ · ${prog.badge}`;
-      iniciarDescanso();   // NUEVO: arranca el descanso
+      // MEJORADO v79: con superserie/circuito pasa solo al siguiente ejercicio
+      try { aviso.textContent += trasSerieCadena(exKey); } catch (e) { iniciarDescanso(); }   // NUEVO: arranca el descanso
       if (record) celebrarRecord(record);   // NUEVO: ¡récord personal!
       else animar('serie');                  // NUEVO: mensaje de ánimo
     }
@@ -4085,6 +4117,7 @@
         const exSel = EXERCISE_DB[document.getElementById('ejercicio-select').value];
         const seg = descansoGuardado(exSel ? exSel.modality : 'calistenia');
         document.getElementById('descanso-resumen').textContent = seg % 60 === 0 ? `${seg / 60} min` : `${seg} s`;
+        if (typeof cadenaActiva === 'function' && cadenaActiva()) pintarCadena();   // NUEVO v79
       } catch (e) { /* nunca rompe render */ }
       try { pintarResumenSemanalNutri(); } catch (e) { /* nunca rompe render */ }
       try { programarAutoRespaldo(); } catch (e) { /* nunca rompe render */ }   // agua, sensación, combos…
@@ -4493,7 +4526,7 @@
     // ---------- NUEVO: CRONÓMETRO DE DESCANSO ----------
     // Arranca solo al guardar una serie: 90 s en calistenia y 120 s en pesas/lastrada.
     // Si cambias el tiempo, la app lo recuerda para ese tipo de ejercicio.
-    const descanso = { fin: 0, total: 0, intervalo: null, modalidad: 'calistenia', avisado: false };
+    const descanso = { fin: 0, total: 0, intervalo: null, modalidad: 'calistenia', avisado: false, etiqueta: '' };
 
     function descansoGuardado(modalidad) {
       try {
@@ -4546,8 +4579,171 @@
       const ex = EXERCISE_DB[document.getElementById('ejercicio-select').value];
       descanso.modalidad = ex ? ex.modality : 'calistenia';
       recordarDescanso(segundos);
+      descanso.etiqueta = '';
       iniciarDescanso(segundos);
       try { const r = document.getElementById('descanso-resumen'); if (r) r.textContent = segundos % 60 === 0 ? `${segundos / 60} min` : `${segundos} s`; } catch (e) { /* nada */ }
+    }
+
+    // ---------- NUEVO v79: CARGA SEMANAL POR GRUPO MUSCULAR ----------
+    // Series de los últimos 7 días por grupo (principal = 1 serie, secundario = ½).
+    // Rangos orientativos de series efectivas a la semana para ganar músculo y fuerza.
+    const GRUPOS = {
+      pecho: { nombre: 'Pecho', min: 10, max: 20 }, espalda: { nombre: 'Espalda', min: 10, max: 20 },
+      pierna: { nombre: 'Pierna', min: 10, max: 20 }, hombro: { nombre: 'Hombro', min: 6, max: 16 },
+      brazos: { nombre: 'Brazos', min: 6, max: 16 }, core: { nombre: 'Core', min: 4, max: 14 }
+    };
+    const EMPUJE_G = { pecho: 1, brazos: 0.5, hombro: 0.5 }, TIRON_G = { espalda: 1, brazos: 0.5 };
+    const MUSCULOS = {
+      sentadilla_pesa: { pierna: 1, core: 0.5 }, press_banca: EMPUJE_G, remo_pesa: TIRON_G,
+      flex_inclinadas: EMPUJE_G, flexiones: EMPUJE_G, flex_declinadas: { pecho: 1, hombro: 1, brazos: 0.5 }, flex_arquero: EMPUJE_G,
+      flex_diamante: { brazos: 1, pecho: 0.5 }, flexiones_lastradas: EMPUJE_G,
+      fondos_libre: { pecho: 1, brazos: 1, hombro: 0.5 }, fondos_lastrados: { pecho: 1, brazos: 1, hombro: 0.5 },
+      remo_invertido: TIRON_G, dominadas_negativas: TIRON_G, dominadas_libre: TIRON_G, dominadas_pecho: TIRON_G, dominadas_lastradas: TIRON_G,
+      muscle_up_negativo: { espalda: 1, brazos: 0.5, pecho: 0.5 }, muscle_up: { espalda: 1, brazos: 0.5, pecho: 0.5 },
+      fl_tuck: { espalda: 1, core: 1 }, fl_adv_tuck: { espalda: 1, core: 1 }, fl_una_pierna: { espalda: 1, core: 1 }, fl_straddle: { espalda: 1, core: 1 }, fl_completo: { espalda: 1, core: 1 },
+      pino_pared_espalda: { hombro: 1, core: 0.5 }, pino_pared_pecho: { hombro: 1, core: 0.5 }, pino_libre: { hombro: 1, core: 0.5 }, flex_pino: { hombro: 1, brazos: 0.5 },
+      sentadilla_libre: { pierna: 1 }, sentadilla_bulgara: { pierna: 1 }, pistol_asistida: { pierna: 1, core: 0.5 }, pistol: { pierna: 1, core: 0.5 }
+    };
+    function cargaMuscular(dias) {
+      const carga = {};
+      Object.keys(GRUPOS).forEach(g => { carga[g] = 0; });
+      const set = new Set(dias);
+      state.workouts.forEach(w => {
+        if (!set.has(w.date)) return;
+        const m = MUSCULOS[w.exKey];
+        if (m) Object.keys(m).forEach(g => { carga[g] += (w.sets || 0) * m[g]; });
+      });
+      return carga;
+    }
+    function pintarCargaMuscular(caja, dias) {
+      const carga = cargaMuscular(dias);
+      const totalSeries = Object.values(carga).reduce((a, b) => a + b, 0);
+      if (!totalSeries) return;
+      const tit = document.createElement('p');
+      tit.className = 'text-slate-500 pt-0.5';
+      tit.textContent = '💪 Series por músculo (7 días):';
+      caja.appendChild(tit);
+      const rejilla = document.createElement('div');
+      rejilla.className = 'grid grid-cols-6 gap-1';
+      const cortos = [], pasados = [];
+      Object.keys(GRUPOS).forEach(g => {
+        const G = GRUPOS[g], v = Math.round(carga[g] * 2) / 2;
+        const estado = v === 0 ? 'nada' : v < G.min ? 'corto' : v > G.max ? 'pasado' : 'bien';
+        if (estado === 'corto' || estado === 'nada') cortos.push(G.nombre);
+        if (estado === 'pasado') pasados.push(G.nombre);
+        const celda = document.createElement('div');
+        celda.className = 'musculo musc-' + estado;
+        celda.title = `${G.nombre}: ${v} series (objetivo ${G.min}–${G.max})`;
+        const num = document.createElement('b'); num.textContent = String(v).replace('.', ',');
+        const nom = document.createElement('span'); nom.textContent = G.nombre;
+        const barra = document.createElement('i'); barra.style.width = Math.min(100, v / G.max * 100) + '%';
+        celda.append(num, nom, barra);
+        rejilla.appendChild(celda);
+      });
+      caja.appendChild(rejilla);
+      // Un solo consejo, el más importante (sin agobiar)
+      const p = document.createElement('p');
+      if (pasados.length) { p.className = 'text-rose-300'; p.textContent = `⚠️ Mucha carga en ${pasados.join(' y ')}: si notas fatiga, quita 2–4 series ahí la semana que viene.`; }
+      else if (cortos.length && cortos.length <= 3) { p.className = 'text-amber-300'; p.textContent = `💡 Se queda corto: ${cortos.join(', ')}. Mete algo de eso en tu próxima sesión.`; }
+      else if (cortos.length) { p.className = 'text-slate-400'; p.textContent = '💡 Semana ligera: con 2–3 sesiones completas llegas a todos los grupos.'; }
+      else { p.className = 'text-emerald-400'; p.textContent = '✅ Todos los grupos en su rango esta semana.'; }
+      caja.appendChild(p);
+    }
+
+    // ---------- NUEVO v79: SUPERSERIES Y CIRCUITOS ('ft4_chain') ----------
+    // { modo: 'normal' | 'superserie' | 'circuito', ejercicios: [claves], transicion: segundos }
+    const cadenaRonda = { n: 0 };
+    function leerCadena() {
+      const base = { modo: 'normal', ejercicios: [], transicion: 0 };
+      try {
+        const c = JSON.parse(localStorage.getItem('ft4_chain') || 'null');
+        if (!c || typeof c !== 'object') return base;
+        return {
+          modo: ['normal', 'superserie', 'circuito'].includes(c.modo) ? c.modo : 'normal',
+          ejercicios: Array.isArray(c.ejercicios) ? c.ejercicios.filter(k => EXERCISE_DB[k]).slice(0, 6) : [],
+          transicion: [0, 10, 15, 20, 30].includes(+c.transicion) ? +c.transicion : 0
+        };
+      } catch (e) { return base; }
+    }
+    function guardarCadena(cambios) {
+      try { localStorage.setItem('ft4_chain', JSON.stringify(Object.assign(leerCadena(), cambios || {}))); } catch (e) { /* nada */ }
+      pintarCadena();
+    }
+    function elegirModoCadena(modo) {
+      const c = leerCadena();
+      const cambios = { modo };
+      if (modo === 'superserie' && c.ejercicios.length > 2) cambios.ejercicios = c.ejercicios.slice(0, 2);
+      if (modo !== c.modo) { cambios.transicion = modo === 'circuito' ? 15 : 0; cadenaRonda.n = 0; }
+      // Si está vacía, empezamos con el ejercicio que tienes elegido.
+      if (modo !== 'normal' && !c.ejercicios.length) cambios.ejercicios = [document.getElementById('ejercicio-select').value];
+      guardarCadena(cambios);
+    }
+    function anadirACadena() {
+      const c = leerCadena(), k = document.getElementById('ejercicio-select').value;
+      if (!EXERCISE_DB[k]) return;
+      let lista = c.ejercicios.filter(x => x !== k).concat(k);
+      lista = lista.slice(-(c.modo === 'superserie' ? 2 : 6));
+      guardarCadena({ ejercicios: lista });
+    }
+    function quitarDeCadena(i) { const c = leerCadena(); c.ejercicios.splice(i, 1); guardarCadena({ ejercicios: c.ejercicios }); }
+    function cadenaDesdeRutina() {
+      try {
+        const r = rutinaActiva();
+        if (!r) return;
+        const c = leerCadena();
+        const lista = r.items.map(it => it.exKey).filter((k, i, a) => EXERCISE_DB[k] && a.indexOf(k) === i).slice(0, c.modo === 'superserie' ? 2 : 6);
+        guardarCadena({ ejercicios: lista });
+      } catch (e) { /* nada */ }
+    }
+    function cadenaActiva() {
+      const c = leerCadena();
+      return c.modo !== 'normal' && c.ejercicios.length >= 2 ? c : null;
+    }
+    function pintarCadena() {
+      try {
+        const c = leerCadena();
+        document.querySelectorAll('#cadena [data-cadena]').forEach(b => {
+          const activo = b.dataset.cadena === c.modo;
+          b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+          b.className = 'mini h-8 rounded-lg text-[11px] whitespace-nowrap ' + (activo ? 'evo-activo' : 'bg-slate-800 border border-slate-700');
+        });
+        document.getElementById('cadena-detalle').classList.toggle('hidden', c.modo === 'normal');
+        document.getElementById('cadena-transicion').value = String(c.transicion);
+        document.getElementById('cadena-rutina').classList.toggle('hidden', !rutinaActiva());
+        document.getElementById('cadena-lista').innerHTML = c.ejercicios.map((k, i) =>
+          `<li class="flex items-center gap-1.5"><span class="min-w-0 flex-1 truncate text-slate-200">${c.modo === 'superserie' ? (i ? 'B' : 'A') : i + 1}. ${escaparHTML(EXERCISE_DB[k].name)}</span>
+            <button onclick="quitarDeCadena(${i})" aria-label="Quitar" class="mini shrink-0 text-slate-500 px-1">✕</button></li>`).join('');
+        const falta = c.modo === 'superserie' ? 2 - c.ejercicios.length : 2 - c.ejercicios.length;
+        document.getElementById('cadena-ayuda').textContent = c.modo === 'normal' ? '' : falta > 0
+          ? `Elige otro ejercicio arriba y pulsa «＋ Ejercicio actual» (${c.modo === 'superserie' ? 'una superserie son 2' : 'un circuito, de 2 a 6'}).`
+          : `Al guardar una serie pasas solo al siguiente${c.transicion ? ` (pausa de ${c.transicion} s)` : ' sin pausa'}; el descanso largo llega al acabar la ronda.`;
+        const r = document.getElementById('descanso-resumen');
+        if (r) {
+          const act = cadenaActiva();
+          if (act) r.textContent = `${act.modo === 'superserie' ? '🔗 Superserie' : '🔁 Circuito'} · ${act.ejercicios.length}`;
+          else { const sg = descansoGuardado((EXERCISE_DB[document.getElementById('ejercicio-select').value] || {}).modality || 'calistenia'); r.textContent = sg % 60 === 0 ? `${sg / 60} min` : `${sg} s`; }
+        }
+      } catch (e) { /* nada */ }
+    }
+    // Se llama al guardar una serie. Devuelve el texto para el aviso (o '' si no hay cadena).
+    function trasSerieCadena(exKey) {
+      const c = cadenaActiva();
+      const i = c ? c.ejercicios.indexOf(exKey) : -1;
+      if (i < 0) { descanso.etiqueta = ''; iniciarDescanso(); return ''; }
+      const ultimo = i === c.ejercicios.length - 1;
+      const sigKey = c.ejercicios[ultimo ? 0 : i + 1];
+      document.getElementById('ejercicio-select').value = sigKey;
+      actualizarFormularioEjercicio();
+      const sig = EXERCISE_DB[sigKey].name;
+      if (ultimo) {
+        cadenaRonda.n++;
+        descanso.etiqueta = `🔁 Ronda ${cadenaRonda.n} hecha · luego ${sig}`;
+        iniciarDescanso();
+        return ` · 🔁 Ronda ${cadenaRonda.n} hecha: descansa`;
+      }
+      if (c.transicion) { descanso.etiqueta = `➡ Prepárate: ${sig}`; iniciarDescanso(c.transicion); }
+      else { try { if (descanso.fin) cerrarDescanso(); pitido(1100, 120); } catch (e) { /* nada */ } }
+      return ` · ➡ Ahora: ${sig}`;
     }
 
     // ---------- NUEVO v69: MODO GIMNASIO ----------
@@ -4621,8 +4817,8 @@
         reloj.className = 'text-xl font-bold tabular-nums text-emerald-400';
         barra.className = 'h-full bg-emerald-400 rounded-full';
       } else {
-        texto.textContent = '⏱ Descanso';
-        texto.className = 'text-xs font-semibold text-slate-300';
+        texto.textContent = descanso.etiqueta || '⏱ Descanso';   // NUEVO v79: superserie/circuito
+        texto.className = 'text-xs font-semibold text-slate-300 truncate min-w-0';
         reloj.className = 'text-xl font-bold tabular-nums text-sky-300';
         barra.className = 'h-full bg-sky-400 rounded-full transition-all duration-200';
       }
@@ -4632,6 +4828,7 @@
       clearInterval(descanso.intervalo);
       clearTimeout(descanso.intervalo);
       descanso.fin = 0;
+      descanso.etiqueta = '';
       document.getElementById('descanso').classList.add('hidden');
       if (!necesitaPantalla()) mantenerPantalla(false);   // NUEVO v69
     }
@@ -5459,6 +5656,9 @@
           consejo = buenCombustible ? '💡 Vas suave esta semana y hoy tienes buen combustible: ¿una sesión hoy?' : '💡 Vas suave esta semana: con 2–4 días ya se progresa.';
         }
         linea(consejo, clase);
+
+        // NUEVO v79: carga semanal por grupo muscular
+        try { pintarCargaMuscular(caja, dias); } catch (e) { /* nada */ }
 
         // Equilibrio de modalidades
         const total = modos.pesas + modos.calistenia + modos.lastrada;
@@ -6338,9 +6538,10 @@
       } catch (e) { /* nada */ }
     }
     try { pintarMusica(); pintarAppVanced(); } catch (e) { /* nada */ }
+    setTimeout(() => { try { pintarCadena(); } catch (e) { /* nada */ } }, 0);   // NUEVO v79
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
@@ -6477,7 +6678,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
