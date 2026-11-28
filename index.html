@@ -540,6 +540,12 @@
     #seccion-entreno #desplegable-musica:not([open]) .caja-icono { filter: drop-shadow(0 0 8px rgba(251, 113, 133, 0.7)); }
     html body .boton-vanced { background: linear-gradient(135deg, #fb7185, #a78bfa); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); box-shadow: 0 0 12px rgba(251, 113, 133, 0.35); border: 1px solid rgba(255, 255, 255, 0.25); }
     html body #musica-app .vanced-activa { background: rgba(251, 113, 133, 0.22); border-color: rgba(251, 113, 133, 0.6); color: #fff; font-weight: 700; }
+    /* NUEVO v66: última marca + nota rápida (2 líneas compactas) */
+    html body .widget-registro #ultimo-registro > div.ultima-marca { background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.8rem; }
+    html body #ultimo-registro .nota-sin { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10); opacity: 0.75; }
+    html body #ultimo-registro .nota-con { background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); }
+    html body #ultimo-registro .nota-linea { color: #fcd34d; font-size: 11px; background: none; border: 0; padding: 0; }
+    html body .widget-registro #nota-editor:not(.hidden) { display: flex; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -843,7 +849,7 @@
          (no ocupa sitio ni bloquea toques: se puede pulsar a través de él). -->
     <p id="animo" class="hidden fixed z-50 left-1/2 -translate-x-1/2 w-[min(92vw,26rem)] pointer-events-none text-center text-sm font-semibold text-slate-100 rounded-xl px-3 py-2 transition-opacity duration-300" aria-live="polite"></p>
 
-    <select id="ejercicio-select" onchange="actualizarFormularioEjercicio(); document.getElementById('aviso-entreno').textContent = '';" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm">
+    <select id="ejercicio-select" onchange="actualizarFormularioEjercicio(); document.getElementById('aviso-entreno').textContent = ''; cerrarNotaEjercicio();" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm">
       <optgroup label="2. Fuerza con pesas (progresión por carga)">
         <option value="sentadilla_pesa">Sentadilla con pesa / barra</option>
         <option value="press_banca">Press de banca / mancuernas</option>
@@ -866,6 +872,13 @@
 
     <!-- NUEVO: aquí se muestra tu último registro de este ejercicio y qué toca hoy -->
     <div id="ultimo-registro" class="text-[11px]"></div>
+    <!-- NUEVO v66: editor de la NOTA RÁPIDA del ejercicio (solo aparece al tocar 📝) -->
+    <div id="nota-editor" class="hidden flex gap-1.5">
+      <input id="nota-ejercicio-input" type="text" maxlength="80" placeholder="Ej.: subir +2,5 kg · bajar lento"
+        onkeydown="if (event.key === 'Enter') guardarNotaEjercicio(); if (event.key === 'Escape') cerrarNotaEjercicio();"
+        class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+      <button onclick="guardarNotaEjercicio()" class="mini shrink-0 h-8 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg text-xs">✓</button>
+    </div>
 
     <!-- MOVIDO ARRIBA: Peso / Series / Reps y Guardar, visibles sin bajar -->
     <div class="grid grid-cols-3 gap-1.5">
@@ -3031,24 +3044,84 @@
       mostrarUltimoRegistro();
     }
 
-    // NUEVO: debajo del selector te recuerda lo que hiciste la última vez y qué toca hoy.
+    // MEJORADO v66: debajo del selector, tu ÚLTIMA MARCA (peso · series · reps · fecha), qué toca hoy
+    // y tu NOTA RÁPIDA de ese ejercicio (📝, guardada en 'ft4_exNotes').
+    function marcaCompacta(ex, w) {
+      const partes = [];
+      if (ex.modality === 'pesas') partes.push(`${w.weight} kg`);
+      if (ex.modality === 'lastrada') partes.push(`+${w.weight} kg`);
+      partes.push(`${w.sets} ${w.sets === 1 ? 'serie' : 'series'}`, `${w.reps} reps`);
+      return partes.join(' · ');
+    }
+    function fechaCorta(fechaTexto) {
+      try {
+        const [a, m, d] = fechaTexto.split('-').map(Number);
+        return new Date(a, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+      } catch (e) { return fechaTexto; }
+    }
     function mostrarUltimoRegistro() {
       const exKey = document.getElementById('ejercicio-select').value;
       const ex = EXERCISE_DB[exKey];
       const ultimo = historialDe(exKey)[0];
       const caja = document.getElementById('ultimo-registro');
+      let nota = '';
+      try { nota = notaDe(exKey); } catch (e) { nota = ''; }
+      const botonNota = `<button onclick="abrirNotaEjercicio()" title="${nota ? 'Editar nota' : 'Añadir nota'}" aria-label="Nota del ejercicio"
+          class="mini shrink-0 w-7 h-6 -my-0.5 rounded-lg text-[13px] leading-none ${nota ? 'nota-con' : 'nota-sin'}">📝</button>`;
+      const lineaNota = nota
+        ? `<button onclick="abrirNotaEjercicio()" class="nota-linea min-w-0 flex-1 truncate text-left">📝 ${escaparHTML(nota)}</button>`
+        : '';
 
       if (!ultimo) {
-        caja.innerHTML = `<p class="text-slate-500">Aún no hay registros de este ejercicio.</p>`;
+        caja.innerHTML = `<div class="ultima-marca rounded-xl px-2.5 py-1 leading-snug min-w-0">
+          <div class="flex items-center gap-2 min-w-0"><span class="min-w-0 flex-1 truncate text-slate-500">Aún no hay registros de este ejercicio.</span>${botonNota}</div>
+          ${nota ? `<div class="flex items-center gap-2 min-w-0">${lineaNota}</div>` : ''}
+        </div>`;
         return;
       }
       const sensacion = sensacionDe(fechaSeleccionada());
       const prog = ajustarProgresionPorSensacion(ex, ultimo, calcularProgresion(ex, ultimo), sensacion);
-      // COMPACTO: una sola línea (el consejo completo está en la tarjeta del ejercicio, al tocarla)
-      caja.innerHTML = `<div class="bg-slate-800/60 rounded-xl px-2.5 py-1 leading-snug flex items-center gap-2 min-w-0">
-        <span class="min-w-0 flex-1 truncate text-slate-400">${fechaBonita(ultimo.date)} · ${detalleEntreno(ex, ultimo)}</span>
-        <span class="shrink-0 text-emerald-400 font-semibold" title="${escaparHTML(prog.tip)}">→ ${escaparHTML(prog.badge)}</span>
+      caja.innerHTML = `<div class="ultima-marca rounded-xl px-2.5 py-1 leading-snug min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="min-w-0 flex-1 truncate text-slate-300"><span class="text-slate-500">Última vez:</span> <b class="text-slate-100">${escaparHTML(marcaCompacta(ex, ultimo))}</b> <span class="text-slate-500">· ${escaparHTML(fechaCorta(ultimo.date))}</span></span>
+          ${botonNota}
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="shrink-0 text-emerald-400 font-semibold" title="${escaparHTML(prog.tip)}">→ ${escaparHTML(prog.badge)}</span>
+          ${lineaNota}
+        </div>
       </div>`;
+    }
+
+    // NUEVO v66: NOTA RÁPIDA POR EJERCICIO ('ft4_exNotes' = { ejercicio: "texto" })
+    function leerNotas() {
+      try { const n = JSON.parse(localStorage.getItem('ft4_exNotes') || '{}'); return n && typeof n === 'object' ? n : {}; }
+      catch (e) { return {}; }
+    }
+    function notaDe(exKey) { return String(leerNotas()[exKey] || '').trim(); }
+    function abrirNotaEjercicio() {
+      try {
+        const editor = document.getElementById('nota-editor');
+        const input = document.getElementById('nota-ejercicio-input');
+        if (!editor.classList.contains('hidden')) { cerrarNotaEjercicio(); return; }
+        input.value = notaDe(document.getElementById('ejercicio-select').value);
+        editor.classList.remove('hidden');
+        input.focus();
+      } catch (e) { /* nada */ }
+    }
+    function cerrarNotaEjercicio() {
+      try { document.getElementById('nota-editor').classList.add('hidden'); } catch (e) { /* nada */ }
+    }
+    function guardarNotaEjercicio() {
+      try {
+        const exKey = document.getElementById('ejercicio-select').value;
+        const texto = document.getElementById('nota-ejercicio-input').value.trim().slice(0, 80);
+        const notas = leerNotas();
+        if (texto) notas[exKey] = texto; else delete notas[exKey];
+        localStorage.setItem('ft4_exNotes', JSON.stringify(notas));
+      } catch (e) { /* nada */ }
+      cerrarNotaEjercicio();
+      mostrarUltimoRegistro();
     }
 
     function calcularProgresion(ex, { weight, reps, sets }) {
@@ -4907,7 +4980,7 @@
     try { pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes'];
 
     function exportarDatos() {
       const copia = { app: 'FitTrack', version: 1, fecha: new Date().toISOString(), datos: {} };
@@ -4940,7 +5013,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes') && !(clave in copia.datos)) return;
           const valor = copia.datos[clave];
           if (valor === null || valor === undefined) localStorage.removeItem(clave);
           else localStorage.setItem(clave, JSON.stringify(valor));
