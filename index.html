@@ -497,6 +497,8 @@
     }
     html body #barra-pestanas > #tab-nutri { border-radius: 0.85rem 0 0 0.85rem !important; border-right: 0 !important; }
     html body #barra-pestanas > #tab-entreno { border-radius: 0 0.85rem 0.85rem 0 !important; border-left: 0 !important; }
+    /* NUEVO v62: con la cajita de Música, Entreno tiene 9 cajitas: la última fila va de 4 en 4 */
+    html body #desplegables-entreno > details:nth-child(n+6):not([open]) { grid-column: span 3; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -926,6 +928,28 @@
         <button onclick="fijarDescanso(180); this.closest('details').open = false;" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-xs">3 min</button>
       </div>
       <button onclick="iniciarDescanso(); this.closest('details').open = false;" class="mini mt-1.5 w-full h-9 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs">▶ Empezar descanso</button>
+    </details>
+    <!-- NUEVO v62: cajita de MÚSICA: abre YouTube / YouTube Music con tu playlist o búsqueda (se guarda en este móvil) -->
+    <details id="desplegable-musica">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎵</span><span class="caja-texto">Música</span><span class="caja-dato" id="musica-resumen">YouTube</span></summary>
+      <div class="space-y-1.5 pt-1.5">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="abrirMusica('yt')" class="mini h-9 bg-rose-500 hover:bg-rose-400 text-white font-semibold rounded-lg text-xs whitespace-nowrap">▶ YouTube</button>
+          <button onclick="abrirMusica('music')" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 font-semibold rounded-lg text-xs whitespace-nowrap">🎧 YT Music</button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button onclick="usarMusicaRapida('musica gym motivacion')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">🔥 Gym</button>
+          <button onclick="usarMusicaRapida('hip hop workout mix')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">🎤 Rap</button>
+          <button onclick="usarMusicaRapida('rock workout playlist')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">🎸 Rock</button>
+          <button onclick="usarMusicaRapida('electronic workout mix')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">⚡ Electro</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="musica-input" type="text" maxlength="300" placeholder="Enlace o búsqueda"
+            onkeydown="if (event.key === 'Enter') guardarMusica()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarMusica()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-2.5 py-1 rounded-xl text-xs">Guardar</button>
+        </div>
+      </div>
     </details>
     <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps</span></summary>
@@ -4718,6 +4742,60 @@
     render();
 
     // ---------- NUEVO: COPIA DE SEGURIDAD ----------
+    // ---------- NUEVO v62: MÚSICA PARA ENTRENAR (YouTube / YouTube Music) ----------
+    // Guarda en 'ft4_music' un enlace (playlist, vídeo…) o unas palabras de búsqueda.
+    const MUSICA_POR_DEFECTO = 'musica gym motivacion';
+    function leerMusica() {
+      try { return (localStorage.getItem('ft4_music') || '').trim() || MUSICA_POR_DEFECTO; }
+      catch (e) { return MUSICA_POR_DEFECTO; }
+    }
+    function esEnlaceMusica(texto) { return /^https?:\/\/\S+$/i.test(texto); }
+    function pintarMusica() {
+      try {
+        const valor = leerMusica();
+        const input = document.getElementById('musica-input');
+        if (input && document.activeElement !== input) input.value = valor === MUSICA_POR_DEFECTO ? '' : valor;
+        let resumen = 'YouTube';
+        if (valor !== MUSICA_POR_DEFECTO) {
+          if (esEnlaceMusica(valor)) resumen = /list=/.test(valor) ? 'tu playlist' : 'tu enlace';
+          else resumen = valor.length > 14 ? valor.slice(0, 13) + '…' : valor;
+        }
+        document.getElementById('musica-resumen').textContent = resumen;
+      } catch (e) { /* nada */ }
+    }
+    function guardarMusica() {
+      try {
+        const input = document.getElementById('musica-input');
+        const valor = input.value.trim().slice(0, 300);
+        if (valor) localStorage.setItem('ft4_music', valor);
+        else localStorage.removeItem('ft4_music');
+        input.blur();
+        pintarMusica();
+      } catch (e) { /* nada */ }
+    }
+    function usarMusicaRapida(busqueda) {
+      try {
+        // Solo abre la búsqueda: no cambia tu enlace guardado.
+        window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(busqueda), '_blank', 'noopener');
+      } catch (e) { /* nada */ }
+    }
+    function abrirMusica(donde) {
+      try {
+        const valor = leerMusica();
+        let url;
+        if (esEnlaceMusica(valor)) {
+          url = valor;
+          // Si es de YouTube y pides YT Music, abrimos lo mismo en music.youtube.com
+          if (donde === 'music') url = url.replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i, 'https://music.youtube.com/');
+        } else {
+          const q = encodeURIComponent(valor);
+          url = donde === 'music' ? 'https://music.youtube.com/search?q=' + q : 'https://www.youtube.com/results?search_query=' + q;
+        }
+        window.open(url, '_blank', 'noopener');
+      } catch (e) { /* nada */ }
+    }
+    try { pintarMusica(); } catch (e) { /* nada */ }
+
     const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos'];
 
     function exportarDatos() {
