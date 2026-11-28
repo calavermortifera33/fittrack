@@ -539,8 +539,8 @@
           ▥ Código
         </button>
         <!-- NUEVO: foto a una fruta o verdura suelta: la app intenta reconocerla (en tu móvil, sin servidores) -->
-        <button onclick="abrirCamaraFresco()" class="bg-emerald-700 hover:bg-emerald-600 font-semibold py-1.5 rounded-xl text-xs whitespace-nowrap" title="Reconocer alimento fresco (fruta o verdura suelta) con la cámara">
-          🥦 Fresco
+        <button onclick="abrirCamaraFresco()" class="bg-emerald-700 hover:bg-emerald-600 font-semibold py-1.5 rounded-xl text-xs whitespace-nowrap" title="Reconocer comida con la cámara: fruta, verdura o plato preparado">
+          🍽️ Comida
         </button>
         <label class="boton text-center bg-slate-700 hover:bg-slate-600 font-semibold py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap" title="Foto de la tabla nutricional impresa de un envase">
           📷 Tabla
@@ -997,7 +997,7 @@
     // Si no se indica "cocido", el valor es en crudo o tal como se compra.
     // Las claves pollo, arroz, avena y huevo se mantienen igual que en versiones anteriores.
     const CATEGORIAS = ['Frutas', 'Legumbres', 'Carnes y huevos', 'Pescados', 'Lácteos',
-      'Cereales y tubérculos', 'Verduras', 'Frutos secos y grasas'];
+      'Cereales y tubérculos', 'Verduras', 'Frutos secos y grasas', 'Platos preparados'];
 
     const FOOD_DB = {
       // --- Frutas ---
@@ -1158,7 +1158,94 @@
       aceite_oliva:      { cat: 'Frutos secos y grasas', name: 'Aceite de oliva', kcal: 884, p: 0, c: 0, f: 100 },
       mantequilla:       { cat: 'Frutos secos y grasas', name: 'Mantequilla', kcal: 717, p: 0.9, c: 0.1, f: 81 },
       aceitunas:         { cat: 'Frutos secos y grasas', name: 'Aceitunas verdes', kcal: 145, p: 1, c: 0.5, f: 15 },
-      chocolate_negro:   { cat: 'Frutos secos y grasas', name: 'Chocolate negro 70%', kcal: 598, p: 7.8, c: 35, f: 43 }
+      chocolate_negro:   { cat: 'Frutos secos y grasas', name: 'Chocolate negro 70%', kcal: 598, p: 7.8, c: 35, f: 43 },
+
+      // --- NUEVO v60: más frutas y verduras ---
+      frambuesas:     { cat: 'Frutas', name: 'Frambuesas', kcal: 52, p: 1.2, c: 12, f: 0.7 },
+      moras:          { cat: 'Frutas', name: 'Moras', kcal: 43, p: 1.4, c: 10, f: 0.5 },
+      ciruela:        { cat: 'Frutas', name: 'Ciruela', kcal: 46, p: 0.7, c: 11, f: 0.3 },
+      albaricoque:    { cat: 'Frutas', name: 'Albaricoque', kcal: 48, p: 1.4, c: 11, f: 0.4 },
+      nectarina:      { cat: 'Frutas', name: 'Nectarina', kcal: 44, p: 1.1, c: 10.6, f: 0.3 },
+      papaya:         { cat: 'Frutas', name: 'Papaya', kcal: 43, p: 0.5, c: 11, f: 0.3 },
+      caqui:          { cat: 'Frutas', name: 'Caqui', kcal: 70, p: 0.6, c: 18.6, f: 0.2 },
+      chirimoya:      { cat: 'Frutas', name: 'Chirimoya', kcal: 75, p: 1.6, c: 17.7, f: 0.6 },
+      coco:           { cat: 'Frutas', name: 'Coco (pulpa)', kcal: 354, p: 3.3, c: 15, f: 33 },
+      acelgas:        { cat: 'Verduras', name: 'Acelgas', kcal: 20, p: 1.8, c: 3.7, f: 0.2 },
+      kale:           { cat: 'Verduras', name: 'Kale (col rizada)', kcal: 49, p: 4.3, c: 8.8, f: 0.9 },
+      rucula:         { cat: 'Verduras', name: 'Rúcula', kcal: 25, p: 2.6, c: 3.7, f: 0.7 },
+      canonigos:      { cat: 'Verduras', name: 'Canónigos', kcal: 21, p: 2, c: 3.6, f: 0.4 },
+      endibia:        { cat: 'Verduras', name: 'Endibia', kcal: 17, p: 1.3, c: 3.4, f: 0.2 },
+      lombarda:       { cat: 'Verduras', name: 'Lombarda (col morada)', kcal: 31, p: 1.4, c: 7.4, f: 0.2 },
+      coles_bruselas: { cat: 'Verduras', name: 'Coles de Bruselas', kcal: 43, p: 3.4, c: 9, f: 0.3 },
+      nabo:           { cat: 'Verduras', name: 'Nabo', kcal: 28, p: 0.9, c: 6.4, f: 0.1 },
+      chirivia:       { cat: 'Verduras', name: 'Chirivía', kcal: 75, p: 1.2, c: 18, f: 0.3 },
+      hinojo:         { cat: 'Verduras', name: 'Hinojo', kcal: 31, p: 1.2, c: 7.3, f: 0.2 },
+      setas:          { cat: 'Verduras', name: 'Setas (ostra, shiitake)', kcal: 33, p: 3.3, c: 6, f: 0.4 },
+      okra:           { cat: 'Verduras', name: 'Okra', kcal: 33, p: 1.9, c: 7.5, f: 0.2 },
+      brotes_soja:    { cat: 'Verduras', name: 'Brotes de soja', kcal: 30, p: 3, c: 6, f: 0.2 },
+      pimiento_padron:{ cat: 'Verduras', name: 'Pimientos de Padrón', kcal: 25, p: 1.5, c: 4, f: 0.3 },
+      edamame:        { cat: 'Verduras', name: 'Edamame', kcal: 121, p: 12, c: 9, f: 5 },
+
+      // --- NUEVO v60: platos preparados (valores medios por 100 g; la ración típica va en PORCION_TIPICA) ---
+      durum_kebab:        { cat: 'Platos preparados', name: 'Dürüm / wrap de kebab', kcal: 215, p: 11, c: 22, f: 9 },
+      shawarma:           { cat: 'Platos preparados', name: 'Shawarma de pollo', kcal: 200, p: 13, c: 19, f: 8 },
+      kebab_pita:         { cat: 'Platos preparados', name: 'Kebab en pan de pita', kcal: 225, p: 12, c: 23, f: 9.5 },
+      plato_kebab:        { cat: 'Platos preparados', name: 'Plato kebab (carne, patatas, ensalada)', kcal: 190, p: 10, c: 15, f: 10 },
+      falafel_wrap:       { cat: 'Platos preparados', name: 'Wrap de falafel', kcal: 210, p: 6, c: 26, f: 9 },
+      burrito:            { cat: 'Platos preparados', name: 'Burrito de carne', kcal: 195, p: 9, c: 23, f: 7 },
+      fajitas_pollo:      { cat: 'Platos preparados', name: 'Fajitas de pollo', kcal: 170, p: 12, c: 16, f: 6 },
+      tacos:              { cat: 'Platos preparados', name: 'Tacos de carne', kcal: 215, p: 11, c: 18, f: 11 },
+      quesadilla:         { cat: 'Platos preparados', name: 'Quesadilla', kcal: 290, p: 13, c: 25, f: 15 },
+      nachos:             { cat: 'Platos preparados', name: 'Nachos con queso', kcal: 340, p: 9, c: 36, f: 18 },
+      hamburguesa:        { cat: 'Platos preparados', name: 'Hamburguesa con queso', kcal: 260, p: 14, c: 22, f: 13 },
+      hot_dog:            { cat: 'Platos preparados', name: 'Perrito caliente', kcal: 250, p: 9, c: 24, f: 13 },
+      pizza:              { cat: 'Platos preparados', name: 'Pizza (jamón y queso)', kcal: 250, p: 11, c: 31, f: 9 },
+      sandwich_mixto:     { cat: 'Platos preparados', name: 'Sándwich mixto', kcal: 260, p: 14, c: 26, f: 11 },
+      sandwich_vegetal:   { cat: 'Platos preparados', name: 'Sándwich vegetal', kcal: 200, p: 8, c: 20, f: 10 },
+      bocadillo_jamon:    { cat: 'Platos preparados', name: 'Bocadillo de jamón', kcal: 250, p: 14, c: 33, f: 6.5 },
+      bocadillo_tortilla: { cat: 'Platos preparados', name: 'Bocadillo de tortilla', kcal: 245, p: 9, c: 30, f: 10 },
+      bocadillo_pollo:    { cat: 'Platos preparados', name: 'Bocadillo de pollo o lomo', kcal: 235, p: 15, c: 28, f: 7 },
+      tostada_tomate:     { cat: 'Platos preparados', name: 'Tostada con tomate y aceite', kcal: 230, p: 6, c: 32, f: 9 },
+      tortilla_espanola:  { cat: 'Platos preparados', name: 'Tortilla de patatas', kcal: 180, p: 6.5, c: 13, f: 11.5 },
+      huevo_frito:        { cat: 'Platos preparados', name: 'Huevo frito', kcal: 196, p: 13.6, c: 0.8, f: 15 },
+      huevos_rotos:       { cat: 'Platos preparados', name: 'Huevos rotos con jamón', kcal: 200, p: 9, c: 13, f: 13 },
+      plato_combinado:    { cat: 'Platos preparados', name: 'Plato combinado (carne, huevo, patatas)', kcal: 200, p: 10, c: 15, f: 11 },
+      pollo_patatas:      { cat: 'Platos preparados', name: 'Pollo asado con patatas', kcal: 185, p: 15, c: 12, f: 8.5 },
+      filete_ensalada:    { cat: 'Platos preparados', name: 'Filete con ensalada', kcal: 130, p: 14, c: 3, f: 7 },
+      pescado_verduras:   { cat: 'Platos preparados', name: 'Pescado con verduras', kcal: 100, p: 12, c: 5, f: 3.5 },
+      alitas_pollo:       { cat: 'Platos preparados', name: 'Alitas de pollo', kcal: 250, p: 20, c: 4, f: 17 },
+      nuggets:            { cat: 'Platos preparados', name: 'Nuggets de pollo', kcal: 290, p: 15, c: 17, f: 18 },
+      albondigas:         { cat: 'Platos preparados', name: 'Albóndigas en salsa', kcal: 180, p: 11, c: 8, f: 12 },
+      croquetas:          { cat: 'Platos preparados', name: 'Croquetas', kcal: 235, p: 7, c: 22, f: 13 },
+      empanadilla:        { cat: 'Platos preparados', name: 'Empanada / empanadilla', kcal: 290, p: 8, c: 30, f: 15 },
+      patatas_fritas:     { cat: 'Platos preparados', name: 'Patatas fritas', kcal: 312, p: 3.4, c: 41, f: 15 },
+      patatas_bravas:     { cat: 'Platos preparados', name: 'Patatas bravas', kcal: 180, p: 2.5, c: 22, f: 9 },
+      pure_patatas:       { cat: 'Platos preparados', name: 'Puré de patatas', kcal: 105, p: 2, c: 15, f: 4 },
+      paella:             { cat: 'Platos preparados', name: 'Paella mixta', kcal: 160, p: 8, c: 22, f: 4.5 },
+      arroz_pollo:        { cat: 'Platos preparados', name: 'Arroz con pollo', kcal: 155, p: 9, c: 20, f: 4 },
+      arroz_tres_delicias:{ cat: 'Platos preparados', name: 'Arroz tres delicias', kcal: 165, p: 5, c: 25, f: 5 },
+      pollo_curry:        { cat: 'Platos preparados', name: 'Pollo al curry con arroz', kcal: 150, p: 9, c: 17, f: 5 },
+      pasta_bolonesa:     { cat: 'Platos preparados', name: 'Pasta boloñesa', kcal: 150, p: 7, c: 20, f: 4.5 },
+      pasta_carbonara:    { cat: 'Platos preparados', name: 'Pasta carbonara', kcal: 200, p: 8, c: 22, f: 9 },
+      lasana:             { cat: 'Platos preparados', name: 'Lasaña de carne', kcal: 165, p: 9, c: 13, f: 8.5 },
+      wok_fideos:         { cat: 'Platos preparados', name: 'Fideos salteados (wok)', kcal: 165, p: 6, c: 24, f: 5 },
+      ramen:              { cat: 'Platos preparados', name: 'Ramen', kcal: 90, p: 4.5, c: 12, f: 2.5 },
+      sushi:              { cat: 'Platos preparados', name: 'Sushi / maki', kcal: 145, p: 6, c: 25, f: 2 },
+      poke:               { cat: 'Platos preparados', name: 'Poke bowl', kcal: 140, p: 9, c: 17, f: 4 },
+      lentejas_guisadas:  { cat: 'Platos preparados', name: 'Lentejas guisadas', kcal: 120, p: 7, c: 13, f: 4.5 },
+      cocido:             { cat: 'Platos preparados', name: 'Cocido / potaje de garbanzos', kcal: 140, p: 9, c: 13, f: 6 },
+      fabada:             { cat: 'Platos preparados', name: 'Fabada', kcal: 150, p: 9, c: 10, f: 8.5 },
+      ensalada_mixta:     { cat: 'Platos preparados', name: 'Ensalada mixta (atún, huevo)', kcal: 85, p: 6, c: 4, f: 5 },
+      ensalada_cesar:     { cat: 'Platos preparados', name: 'Ensalada César', kcal: 160, p: 9, c: 7, f: 11 },
+      ensaladilla_rusa:   { cat: 'Platos preparados', name: 'Ensaladilla rusa', kcal: 165, p: 4, c: 10, f: 12 },
+      verduras_salteadas: { cat: 'Platos preparados', name: 'Verduras salteadas / pisto', kcal: 70, p: 2, c: 7, f: 4 },
+      gazpacho:           { cat: 'Platos preparados', name: 'Gazpacho / salmorejo', kcal: 60, p: 1.2, c: 5, f: 4 },
+      sopa_fideos:        { cat: 'Platos preparados', name: 'Sopa o caldo con fideos', kcal: 45, p: 2.5, c: 6, f: 1.2 },
+      crema_verduras:     { cat: 'Platos preparados', name: 'Crema de verduras', kcal: 55, p: 1.5, c: 6, f: 2.5 },
+      croissant:          { cat: 'Platos preparados', name: 'Croissant', kcal: 406, p: 8, c: 46, f: 21 },
+      donut:              { cat: 'Platos preparados', name: 'Donut', kcal: 420, p: 5, c: 50, f: 22 },
+      tarta:              { cat: 'Platos preparados', name: 'Tarta / pastel', kcal: 350, p: 5, c: 45, f: 17 },
+      helado:             { cat: 'Platos preparados', name: 'Helado', kcal: 207, p: 3.5, c: 24, f: 11 }
     };
 
     // Modalidades: 'pesas' | 'calistenia' | 'lastrada'
@@ -1960,8 +2047,9 @@
           '?fields=code,product_name,product_name_es,generic_name,brands,nutriments');
 
         if (!datos || datos.status === 0 || !datos.product) {
-          avisoEscaner(`El código ${codigo} no está en Open Food Facts. Prueba a buscarlo por nombre arriba, o haz una foto a la tabla nutricional.`, 'error');
-          document.getElementById('busqueda-input').focus();
+          // MEJORADO v60: en vez de mandarte a escribir, te damos atajos para tocar.
+          mostrarPlatosRapidos();
+          avisoEscaner(`El código ${codigo} no está en Open Food Facts. Toca abajo lo más parecido, usa 🍽️ Comida con la cámara, o haz una foto a la tabla nutricional.`, 'error');
           return;
         }
 
@@ -2272,8 +2360,88 @@
       'hay': ['avena', 'cebada'],
       'rapeseed': ['semillas_girasol', 'lino'],
       'daisy': ['semillas_girasol'],
-      'plate': [], 'tray': []
+      'plate': [], 'tray': [],
+      // NUEVO v60: platos y comidas preparadas que MobileNet sí conoce (más o menos)
+      'burrito': ['durum_kebab', 'shawarma', 'burrito', 'falafel_wrap', 'fajitas_pollo'],
+      'hotdog': ['hot_dog', 'bocadillo_pollo', 'durum_kebab', 'bocadillo_jamon'],
+      'cheeseburger': ['hamburguesa', 'sandwich_mixto', 'bocadillo_pollo'],
+      'pizza': ['pizza', 'quesadilla', 'tortilla_espanola'],
+      'carbonara': ['pasta_carbonara', 'pasta_bolonesa', 'wok_fideos', 'ramen'],
+      'potpie': ['empanadilla', 'lasana', 'croquetas', 'tarta'],
+      'meat loaf': ['albondigas', 'plato_kebab', 'lasana', 'pollo_patatas'],
+      'consomme': ['sopa_fideos', 'crema_verduras', 'lentejas_guisadas', 'ramen'],
+      'hot pot': ['lentejas_guisadas', 'cocido', 'fabada', 'pollo_curry', 'ramen'],
+      'trifle': ['tarta', 'helado', 'yogur_griego'],
+      'ice cream': ['helado', 'yogur_griego'],
+      'ice lolly': ['helado'],
+      'chocolate sauce': ['tarta', 'helado', 'chocolate_negro'],
+      'pretzel': ['croissant', 'pan_blanco'],
+      'wok': ['wok_fideos', 'arroz_tres_delicias', 'verduras_salteadas', 'pollo_curry'],
+      'frying pan': ['tortilla_espanola', 'huevo_frito', 'huevos_rotos', 'verduras_salteadas', 'paella'],
+      'rotisserie': ['pollo_patatas', 'shawarma', 'alitas_pollo'],
+      'butcher shop': ['plato_combinado', 'ternera', 'pollo'],
+      'bakery': ['croissant', 'pan_blanco', 'tarta', 'donut'],
+      'confectionery': ['donut', 'tarta', 'chocolate_negro'],
+      'eggnog': ['leche_entera', 'yogur_natural', 'crema_verduras'],
+      'american lobster': ['gambas', 'paella', 'mejillones'],
+      'spiny lobster': ['gambas', 'paella'],
+      'crayfish': ['gambas', 'paella'],
+      'dungeness crab': ['gambas', 'mejillones'],
+      'king crab': ['gambas', 'mejillones'],
+      'rock crab': ['gambas', 'mejillones'],
+      'coho': ['salmon', 'pescado_verduras'],
+      'barracouta': ['merluza', 'lubina', 'pescado_verduras'],
+      'hen': ['pollo_patatas', 'pollo', 'muslo_pollo'],
+      'cock': ['pollo_patatas', 'pollo'],
+      'soup bowl': [], 'mixing bowl': [], 'dutch oven': [], 'crock pot': [], 'caldron': [],
+      'dining table': [], 'restaurant': [], 'menu': [], 'lunchbox': [], 'packet': [], 'paper towel': []
     };
+
+    // NUEVO v60: recipientes o escenas de comida (plato, bol, mesa…): proponemos platos según el color.
+    const RECIPIENTES = ['plate', 'tray', 'soup bowl', 'mixing bowl', 'dutch oven', 'crock pot', 'caldron',
+      'dining table', 'restaurant', 'menu', 'lunchbox', 'packet', 'paper towel'];
+
+    // NUEVO v60: platos que encajan con cada color dominante.
+    const PLATOS_POR_COLOR = {
+      rojo:     ['pasta_bolonesa', 'pizza', 'gazpacho', 'albondigas', 'paella'],
+      naranja:  ['paella', 'pollo_curry', 'arroz_pollo', 'patatas_bravas', 'crema_verduras'],
+      amarillo: ['tortilla_espanola', 'paella', 'patatas_fritas', 'arroz_tres_delicias', 'plato_combinado'],
+      verde:    ['ensalada_mixta', 'ensalada_cesar', 'verduras_salteadas', 'poke', 'crema_verduras'],
+      morado:   ['ensalada_mixta', 'poke', 'verduras_salteadas'],
+      blanco:   ['pasta_carbonara', 'arroz_pollo', 'pure_patatas', 'sushi', 'ensaladilla_rusa'],
+      marron:   ['plato_combinado', 'durum_kebab', 'lentejas_guisadas', 'pollo_patatas', 'plato_kebab']
+    };
+
+    // NUEVO v60: atajos de platos habituales (siempre a mano, sin escribir).
+    const PLATOS_RAPIDOS = ['durum_kebab', 'shawarma', 'plato_kebab', 'plato_combinado', 'hamburguesa', 'pizza',
+      'bocadillo_jamon', 'sandwich_mixto', 'ensalada_mixta', 'pasta_bolonesa', 'arroz_pollo', 'paella',
+      'lentejas_guisadas', 'tortilla_espanola', 'pollo_patatas', 'burrito', 'sushi', 'croquetas'];
+
+    // NUEVO v60: ración típica en gramos (para proponer gramos sin escribir).
+    const PORCION_TIPICA = {
+      durum_kebab: 400, shawarma: 350, kebab_pita: 350, plato_kebab: 500, falafel_wrap: 300, burrito: 350,
+      fajitas_pollo: 300, tacos: 200, quesadilla: 200, nachos: 200, hamburguesa: 220, hot_dog: 150, pizza: 300,
+      sandwich_mixto: 150, sandwich_vegetal: 200, bocadillo_jamon: 200, bocadillo_tortilla: 250, bocadillo_pollo: 250,
+      tostada_tomate: 100, tortilla_espanola: 200, huevo_frito: 60, huevos_rotos: 350, plato_combinado: 450,
+      pollo_patatas: 400, filete_ensalada: 300, pescado_verduras: 350, alitas_pollo: 200, nuggets: 150,
+      albondigas: 250, croquetas: 120, empanadilla: 150, patatas_fritas: 150, patatas_bravas: 250, pure_patatas: 250,
+      paella: 350, arroz_pollo: 350, arroz_tres_delicias: 300, pollo_curry: 400, pasta_bolonesa: 350,
+      pasta_carbonara: 350, lasana: 300, wok_fideos: 350, ramen: 550, sushi: 250, poke: 400,
+      lentejas_guisadas: 350, cocido: 400, fabada: 350, ensalada_mixta: 300, ensalada_cesar: 300,
+      ensaladilla_rusa: 200, verduras_salteadas: 250, gazpacho: 300, sopa_fideos: 400, crema_verduras: 350,
+      croissant: 60, donut: 60, tarta: 120, helado: 100,
+      huevo: 60, ajo: 10, limon: 60, platano: 120, aguacate: 150, tomate_cherry: 100, pan_blanco: 60,
+      pan_integral: 60, aceite_oliva: 10, mantequilla: 10, aceitunas: 30, coco: 50, edamame: 100
+    };
+    const PORCION_POR_CATEGORIA = { 'Frutas': 150, 'Verduras': 150, 'Carnes y huevos': 150, 'Pescados': 150,
+      'Lácteos': 125, 'Cereales y tubérculos': 150, 'Legumbres': 150, 'Frutos secos y grasas': 30, 'Platos preparados': 300 };
+    function porcionTipica(clave) {
+      try {
+        if (PORCION_TIPICA[clave]) return PORCION_TIPICA[clave];
+        const item = FOOD_DB[clave];
+        return (item && PORCION_POR_CATEGORIA[item.cat]) || 100;
+      } catch (_) { return 100; }
+    }
 
     // Si MobileNet duda, miramos el color dominante del centro de la foto
     // para proponer alimentos parecidos (tomate, cebolla, zanahoria… que MobileNet no conoce).
@@ -2341,10 +2509,13 @@
     // Convierte lo que dice MobileNet en tus alimentos, ordenados de más a menos probable.
     function frescosDesdePredicciones(predicciones, color) {
       const puntos = {};
+      let pesoRecipiente = 0, pesoComida = 0;   // NUEVO v60
       for (const { className, probability } of predicciones.slice(0, 5)) {   // las 5 principales
         const nombres = String(className).toLowerCase().split(',').map(t => t.trim());
-        const claves = nombres.map(n => MAPA_FRESCOS[n]).find(Boolean);
+        if (nombres.some(n => RECIPIENTES.includes(n))) pesoRecipiente += probability;
+        const claves = nombres.map(n => MAPA_FRESCOS[n]).find(c => c && c.length);
         if (!claves) continue;
+        pesoComida += probability;
         claves.forEach((clave, i) => {
           if (!FOOD_DB[clave]) return;
           const valor = probability * (i === 0 ? 1 : 0.5 / i);   // la principal cuenta más
@@ -2356,34 +2527,111 @@
         if (!FOOD_DB[clave]) return;
         puntos[clave] = (puntos[clave] || 0) + 0.12 / (i + 1);
       });
+      // NUEVO v60: si ve un plato/bol/mesa, o no reconoce nada concreto, proponemos platos por color.
+      try {
+        const platos = PLATOS_POR_COLOR[color] || PLATOS_POR_COLOR.marron;
+        const base = pesoRecipiente > 0.05 ? 0.25 + pesoRecipiente : (pesoComida < 0.2 ? 0.1 : 0.03);
+        platos.forEach((clave, i) => {
+          if (!FOOD_DB[clave]) return;
+          puntos[clave] = (puntos[clave] || 0) + base / (i + 1);
+        });
+      } catch (_) { /* sin platos */ }
       return Object.entries(puntos)
         .sort((a, b) => b[1] - a[1])
         .map(([clave, p]) => ({ clave, p }));
     }
 
     let opcionesFresco = [];
+    // MEJORADO v60: cada opción enseña la ración típica con sus macros; debajo, ajuste rápido de
+    // gramos, botón para añadir al día y atajos de platos habituales (sin escribir nada).
+    function macrosDe(clave, gramos) {
+      const item = FOOD_DB[clave], k = gramos / 100;
+      return { kcal: Math.round(item.kcal * k), p: Math.round(item.p * k), c: Math.round(item.c * k), f: Math.round(item.f * k) };
+    }
     function mostrarOpcionesFresco(elegida) {
-      document.getElementById('resultados-busqueda').innerHTML = opcionesFresco.map(({ clave }) => {
-        const item = FOOD_DB[clave];
-        const activa = clave === elegida;
-        return `<li>
+      try {
+        const lista = opcionesFresco.filter(({ clave }) => FOOD_DB[clave]);
+        const filas = lista.map(({ clave }) => {
+          const item = FOOD_DB[clave];
+          const activa = clave === elegida;
+          const g = porcionTipica(clave), m = macrosDe(clave, g);
+          return `<li>
           <button onclick="elegirFresco('${clave}')"
             class="w-full text-left bg-slate-800 hover:bg-slate-700 border ${activa ? 'border-emerald-500' : 'border-slate-700'} rounded-xl px-3 py-1.5">
             <span class="block text-slate-100">${activa ? '✓ ' : ''}${escaparHTML(item.name)}</span>
-            <span class="block text-slate-400">${item.kcal} kcal · P ${item.p} · C ${item.c} · G ${item.f} (por 100 g)</span>
+            <span class="block text-slate-400">≈ ${g} g · ${m.kcal} kcal · P ${m.p} · C ${m.c} · G ${m.f}</span>
           </button>
         </li>`;
-      }).join('');
+        });
+        let extra = '';
+        if (elegida && FOOD_DB[elegida]) {
+          extra += `<li id="ajuste-propuesta" class="grid grid-cols-5 gap-1.5">
+            <button onclick="ajustarRacion(0.5)" class="bg-slate-800 border border-slate-700 rounded-xl py-1.5">½</button>
+            <button onclick="ajustarRacion(1)" class="bg-slate-800 border border-slate-700 rounded-xl py-1.5">1 ración</button>
+            <button onclick="ajustarRacion(1.5)" class="bg-slate-800 border border-slate-700 rounded-xl py-1.5">×1½</button>
+            <button onclick="ajustarRacion(2)" class="bg-slate-800 border border-slate-700 rounded-xl py-1.5">×2</button>
+            <button onclick="anadirPropuesta()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl py-1.5">✚ Añadir</button>
+          </li>`;
+        }
+        const yaSalen = new Set(lista.map(o => o.clave));
+        const atajos = PLATOS_RAPIDOS.filter(k => FOOD_DB[k] && !yaSalen.has(k));
+        extra += `<li id="platos-rapidos">
+          <span class="block text-slate-400 mb-1">${lista.length ? '¿No es ninguno? Toca el más parecido:' : 'Elige el más parecido:'}</span>
+          <div class="flex flex-wrap gap-1.5">${atajos.map(k =>
+            `<button onclick="elegirFresco('${k}')" class="bg-slate-800 border border-slate-700 rounded-full px-2.5 py-1 whitespace-nowrap">${escaparHTML(FOOD_DB[k].name)}</button>`).join('')}</div>
+        </li>`;
+        document.getElementById('resultados-busqueda').innerHTML = filas.join('') + extra;
+      } catch (_) { /* si falla, no rompemos nada */ }
+    }
+
+    // NUEVO v60: enseña solo los atajos de platos (cuando no hay foto o el código no aparece).
+    function mostrarPlatosRapidos() {
+      opcionesFresco = [];
+      mostrarOpcionesFresco(null);
     }
 
     function elegirFresco(clave) {
       if (!FOOD_DB[clave]) return;
+      // Si viene de un atajo, lo ponemos el primero de la lista.
+      if (!opcionesFresco.some(o => o.clave === clave)) opcionesFresco = [{ clave, p: 1 }, ...opcionesFresco].slice(0, 5);
       rellenarSelectorAlimentos(clave);
       mostrarOpcionesFresco(clave);
       const gramos = document.getElementById('gramos-input');
+      const g = porcionTipica(clave);
+      gramos.value = g;
       gramos.scrollIntoView({ behavior: 'smooth', block: 'center' });
       gramos.focus();
-      avisoEscaner(`🥦 "${FOOD_DB[clave].name}" elegido: pon los gramos y pulsa +. ¿No es? Toca otra opción.`, 'ok');
+      const m = macrosDe(clave, g);
+      avisoEscaner(`🍽️ "${FOOD_DB[clave].name}": ≈ ${g} g · ${m.kcal} kcal · P ${m.p} · C ${m.c} · G ${m.f}. Ajusta los gramos y pulsa + o ✚ Añadir. ¿No es? Toca otra opción.`, 'ok');
+    }
+
+    // NUEVO v60: ½, 1, ×1½, ×2 de la ración típica.
+    function ajustarRacion(factor) {
+      try {
+        const clave = document.getElementById('alimento-select').value;
+        if (!FOOD_DB[clave]) return;
+        const g = Math.max(5, Math.round(porcionTipica(clave) * factor / 5) * 5);
+        document.getElementById('gramos-input').value = g;
+        const m = macrosDe(clave, g);
+        avisoEscaner(`🍽️ ${FOOD_DB[clave].name}: ${g} g · ${m.kcal} kcal · P ${m.p} · C ${m.c} · G ${m.f}.`, 'ok');
+      } catch (_) { /* nada */ }
+    }
+
+    // NUEVO v60: añade la propuesta al día con los gramos que haya.
+    function anadirPropuesta() {
+      try {
+        const clave = document.getElementById('alimento-select').value;
+        const gramosInput = document.getElementById('gramos-input');
+        if (!FOOD_DB[clave]) return;
+        if (!(parseFloat(gramosInput.value) > 0)) gramosInput.value = porcionTipica(clave);
+        const g = parseFloat(gramosInput.value), m = macrosDe(clave, g);
+        addFood();
+        document.getElementById('resultados-busqueda').innerHTML = '';
+        opcionesFresco = [];
+        avisoEscaner(`✅ Añadido: ${g} g de ${FOOD_DB[clave].name} (${m.kcal} kcal).`, 'ok');
+      } catch (_) {
+        avisoEscaner('No se pudo añadir. Pulsa + junto a los gramos.', 'error');
+      }
     }
 
     async function fotoAlimentoFresco(input) {
@@ -2396,7 +2644,8 @@
       let modelo;
       try { modelo = await cargarMobilenet(); }
       catch (_) {
-        avisoEscaner('No se pudo descargar el reconocedor (¿sin internet?). Mientras, escribe el nombre en 🔎 Filtrar alimentos.', 'error');
+        mostrarPlatosRapidos();
+        avisoEscaner('No se pudo descargar el reconocedor (¿sin internet?). Toca abajo el plato más parecido.', 'error');
         return;
       }
       try {
@@ -2408,18 +2657,18 @@
         const todas = frescosDesdePredicciones(predicciones, color);
         // Si hay duda, enseñamos 4 opciones en vez de 3.
         const seguro = todas.length && todas[0].p >= 0.35 && (!todas[1] || todas[0].p >= todas[1].p * 2);
-        opcionesFresco = todas.slice(0, seguro ? 3 : 4);
-        if (!opcionesFresco.length) {
-          avisoEscaner('No lo he reconocido. Haz la foto de cerca, con un solo alimento, buena luz y fondo liso, o escribe el nombre en 🔎 Filtrar alimentos.', 'error');
-          return;
+        opcionesFresco = todas.slice(0, seguro ? 3 : 5);
+        if (!opcionesFresco.length) {   // MEJORADO v60: nunca te dejamos sin propuesta
+          opcionesFresco = ['plato_combinado', 'durum_kebab', 'ensalada_mixta', 'bocadillo_jamon'].map(clave => ({ clave, p: 0 }));
         }
         elegirFresco(opcionesFresco[0].clave);
-        const nombre = FOOD_DB[opcionesFresco[0].clave].name;
+        const clave0 = opcionesFresco[0].clave, g0 = porcionTipica(clave0), m0 = macrosDe(clave0, g0);
         const dudoso = !seguro;
-        avisoEscaner(`🥦 ${dudoso ? 'Puede que sea' : 'Parece'}: ${nombre}. Ya está elegido: pon los gramos y pulsa +.` +
-          (opcionesFresco.length > 1 ? ' ¿No es? Toca otra opción arriba.' : ''), dudoso ? 'info' : 'ok');
+        avisoEscaner(`🍽️ ${dudoso ? 'Mi mejor estimación' : 'Parece'}: ${FOOD_DB[clave0].name} ≈ ${g0} g (${m0.kcal} kcal). Ajusta y pulsa ✚ Añadir.` +
+          (opcionesFresco.length > 1 ? ' ¿No es? Toca otra opción.' : ''), dudoso ? 'info' : 'ok');
       } catch (_) {
-        avisoEscaner('No se pudo analizar la foto. Prueba otra vez o escribe el nombre en 🔎 Filtrar alimentos.', 'error');
+        mostrarPlatosRapidos();
+        avisoEscaner('No se pudo analizar la foto. Toca abajo el plato más parecido o prueba otra foto.', 'error');
       }
     }
 
@@ -2446,7 +2695,8 @@
       try { modelo = await cargarMobilenet(); }
       catch (_) {
         cerrarCamaraFresco();
-        avisoEscaner('No se pudo descargar el reconocedor (¿sin internet?). Escribe el nombre en 🔎 Filtrar alimentos.', 'error');
+        mostrarPlatosRapidos();
+        avisoEscaner('No se pudo descargar el reconocedor (¿sin internet?). Toca abajo el plato más parecido.', 'error');
         return;
       }
       try {
@@ -2496,7 +2746,7 @@
           ${i === 0 ? '✓ ' : ''}${escaparHTML(FOOD_DB[clave].name)} <span class="opacity-70">${Math.round(p / total * 100)}%</span>
         </button>`).join('');
       const estado = document.getElementById('fresco-estado');
-      if (!orden.length) estado.textContent = 'No lo reconozco aún: acércate, un solo alimento, fondo liso…';
+      if (!orden.length) estado.textContent = 'Buscando… acércate un poco al plato o alimento.';
       else estado.textContent = `Parece: ${FOOD_DB[orden[0][0]].name}. Toca una opción para elegirla.`;
     }
 
