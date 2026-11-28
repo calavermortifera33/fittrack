@@ -565,7 +565,7 @@
     <label for="fecha-input" class="sr-only">Día</label>
     <!-- NUEVO: ‹ › para pasar de un día a otro con un toque -->
     <button onclick="moverDia(-1)" title="Día anterior" aria-label="Día anterior" class="mini shrink-0 h-9 w-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-xl text-base leading-none">‹</button>
-    <input id="fecha-input" type="date" onchange="render()"
+    <input id="fecha-input" type="date" onchange="cerrarDesplegables(); render()"
       class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
     <button onclick="moverDia(1)" title="Día siguiente" aria-label="Día siguiente" class="mini shrink-0 h-9 w-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-xl text-base leading-none">›</button>
     <button onclick="irAHoy()" class="shrink-0 bg-slate-800 border border-slate-700 hover:bg-slate-700 px-2.5 py-1.5 rounded-xl text-xs">
@@ -579,6 +579,10 @@
     <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="py-1.5 rounded-xl text-sm font-semibold">🍎 Nutrición</button>
     <button id="tab-entreno" onclick="mostrarPestana('entreno')" class="py-1.5 rounded-xl text-sm font-semibold">🏋️ Entreno</button>
   </nav>
+  <!-- MOVIDO v68: fuera de <main> para que el desenfoque de las tarjetas no lo desplace ni lo corte al hacer scroll -->
+  <!-- NUEVO: mensaje de ánimo. Flota justo bajo las pestañas para que lo veas aunque hayas bajado
+       (no ocupa sitio ni bloquea toques: se puede pulsar a través de él). -->
+  <p id="animo" class="hidden fixed z-50 left-1/2 -translate-x-1/2 w-[min(92vw,26rem)] pointer-events-none text-center text-sm font-semibold text-slate-100 rounded-xl px-3 py-2 transition-opacity duration-300" aria-live="polite"></p>
 
   <!-- NUEVO: ÁREA DE CONTENIDO. Solo esta zona se desplaza: la fecha, las pestañas
        y la Copia de seguridad se quedan siempre en su sitio dentro de la pantalla. -->
@@ -854,9 +858,6 @@
     <!-- NUEVO: WIDGET DE REGISTRO (cristal oscuro): ejercicio, estado, Peso/Series/Reps y Guardar -->
     <div id="widget-registro" class="widget-registro space-y-1.5">
     <h2 class="text-[12px] font-semibold text-emerald-300 tracking-wide">🏋️ Entrenamiento y Progresión</h2>
-    <!-- NUEVO: mensaje de ánimo. Flota justo bajo las pestañas para que lo veas aunque hayas bajado
-         (no ocupa sitio ni bloquea toques: se puede pulsar a través de él). -->
-    <p id="animo" class="hidden fixed z-50 left-1/2 -translate-x-1/2 w-[min(92vw,26rem)] pointer-events-none text-center text-sm font-semibold text-slate-100 rounded-xl px-3 py-2 transition-opacity duration-300" aria-live="polite"></p>
 
     <select id="ejercicio-select" onchange="actualizarFormularioEjercicio(); document.getElementById('aviso-entreno').textContent = ''; cerrarNotaEjercicio();" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm">
       <optgroup label="2. Fuerza con pesas (progresión por carga)">
@@ -3354,9 +3355,9 @@
 
       document.getElementById('titulo-nutricion').textContent =
         `Macros (${esHoy ? 'hoy' : fechaBonita(fecha)})`;
-      document.getElementById('resumen-kcal').textContent = `${totals.kcal} / ${TARGETS.kcal} kcal`;
+      document.getElementById('resumen-kcal').textContent = `${Math.round(totals.kcal)} / ${TARGETS.kcal} kcal`;
       document.getElementById('barras-macros').innerHTML =
-        barra('Calorías', totals.kcal, TARGETS.kcal, 'kcal', 'bg-sky-400') +
+        barra('Calorías', Math.round(totals.kcal), TARGETS.kcal, 'kcal', 'bg-sky-400') +
         barra('Proteínas', totals.p, TARGETS.p, 'g', 'bg-rose-400') +
         barra('Carbos', totals.c, TARGETS.c, 'g', 'bg-amber-400') +
         barra('Grasas', totals.f, TARGETS.f, 'g', 'bg-violet-400');
@@ -3740,7 +3741,14 @@
       try { detector = await cargarDetectorPose(); }
       catch (_) { avisoIA('No se pudo descargar la IA (¿sin internet?). Prueba más tarde.', 'error'); return; }
       try {
-        const img = await abrirImagen(archivo);
+        const original = await abrirImagen(archivo);
+        // MEJORADO v68: como mucho 1280 px de lado (mantiene la proporción) para cuidar la RAM del móvil.
+        let img = original;
+        try {
+          const lienzoFoto = fotoALienzo(original, 1280, false);
+          lienzoFoto.naturalWidth = lienzoFoto.width; lienzoFoto.naturalHeight = lienzoFoto.height;
+          img = lienzoFoto;
+        } catch (_) { img = original; }
         const poses = await detector.estimatePoses(img);
         const kp = poses[0] && poses[0].keypoints;
         const ex = EJERCICIOS_IA[document.getElementById('ia-ejercicio').value];
@@ -3757,9 +3765,9 @@
         const ctx = lienzo.getContext('2d');
         dibujarPoseIA(kp, img.naturalWidth, img.naturalHeight, a);
         ctx.globalCompositeOperation = 'destination-over';
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
         ctx.globalCompositeOperation = 'source-over';
-        URL.revokeObjectURL(img.src);
+        URL.revokeObjectURL(original.src);
         if (a == null) { avisoIA('No te encuentro bien en la foto: que salga el cuerpo entero, de lado y con buena luz.', 'error'); return; }
         const postura = ex.postura(kp);
         const enRango = ex.profundo(a, kp);
@@ -3840,7 +3848,7 @@
     // ---------- NUEVO: LO QUE QUEDA DEL DÍA ----------
     function pintarMargenDia(totals) {
       const quedan = [], sobran = [];
-      [['', totals.kcal, TARGETS.kcal, ' kcal'], ['P ', totals.p, TARGETS.p, 'g'],
+      [['', Math.round(totals.kcal), TARGETS.kcal, ' kcal'], ['P ', totals.p, TARGETS.p, 'g'],
        ['C ', totals.c, TARGETS.c, 'g'], ['G ', totals.f, TARGETS.f, 'g']].forEach(([etq, hecho, obj, ud]) => {
         const resto = Math.round(obj - hecho);
         if (resto >= 0) quedan.push(`${etq}${resto}${ud}`);
@@ -4876,8 +4884,20 @@
     }
 
     // ---------- NUEVO: PESTAÑAS Nutrición / Entreno ----------
+    // NUEVO v68: cierra cualquier desplegable abierto (al cambiar de pestaña o de día).
+    function cerrarDesplegables() {
+      try {
+        if (typeof lectorCodigo !== 'undefined' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo();
+        if (typeof fresco !== 'undefined' && fresco.corriendo) cerrarCamaraFresco();
+        document.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+        if (typeof cerrarNotaEjercicio === 'function') cerrarNotaEjercicio();
+      } catch (e) { /* nada */ }
+    }
+
     function mostrarPestana(cual) {
       if (cual !== 'entreno') cual = 'nutri';
+      // NUEVO v68: si cambias de pestaña, se cierran los desplegables abiertos.
+      if (document.getElementById(cual === 'entreno' ? 'seccion-entreno' : 'seccion-nutri').classList.contains('hidden')) cerrarDesplegables();
       // Si dejas Nutrición con la cámara abierta, la cerramos (no hace falta tenerla encendida).
       if (cual === 'entreno' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo();
       // Y si dejas Entreno con la cámara de la IA encendida, también la apagamos.
@@ -5063,6 +5083,7 @@
         const f = new Date(a, m - 1, d + delta);
         const txt = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
         document.getElementById('fecha-input').value = txt;
+        cerrarDesplegables();   // NUEVO v68
         render();
       } catch (e) { /* nada */ }
     }
