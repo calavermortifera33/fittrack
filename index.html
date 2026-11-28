@@ -535,6 +535,11 @@
     html body #lista-comidas > li > span.shrink-0 { gap: 0.6rem; }
     html body #lista-comidas::-webkit-scrollbar { width: 3px; }
     html body #lista-comidas::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 3px; }
+    /* NUEVO v65: cajita Vanced Mod con toque llamativo (rojo-morado) */
+    #seccion-entreno #desplegable-musica:not([open]) { background: linear-gradient(155deg, rgba(244, 63, 94, 0.30), rgba(139, 92, 246, 0.22) 55%, rgba(20, 26, 38, 0.40)); border-color: rgba(251, 113, 133, 0.45); }
+    #seccion-entreno #desplegable-musica:not([open]) .caja-icono { filter: drop-shadow(0 0 8px rgba(251, 113, 133, 0.7)); }
+    html body .boton-vanced { background: linear-gradient(135deg, #fb7185, #a78bfa); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); box-shadow: 0 0 12px rgba(251, 113, 133, 0.35); border: 1px solid rgba(255, 255, 255, 0.25); }
+    html body #musica-app .vanced-activa { background: rgba(251, 113, 133, 0.22); border-color: rgba(251, 113, 133, 0.6); color: #fff; font-weight: 700; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -965,14 +970,20 @@
       </div>
       <button onclick="iniciarDescanso(); this.closest('details').open = false;" class="mini mt-1.5 w-full h-9 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs">▶ Empezar descanso</button>
     </details>
-    <!-- NUEVO v62: cajita de MÚSICA: abre YouTube / YouTube Music con tu playlist o búsqueda (se guarda en este móvil) -->
+    <!-- MEJORADO v65: cajita de MÚSICA / VANCED MOD: en Android abre directamente la app Vanced o ReVanced
+         (intent con su paquete) con tu playlist o búsqueda. Se guarda en este móvil. -->
     <details id="desplegable-musica">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎵</span><span class="caja-texto">Música</span><span class="caja-dato" id="musica-resumen">YouTube</span></summary>
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎧</span><span class="caja-texto">Vanced Mod</span><span class="caja-dato" id="musica-resumen">música</span></summary>
       <div class="space-y-1.5 pt-1.5">
-        <div class="grid grid-cols-2 gap-1.5">
-          <button onclick="abrirMusica('yt')" class="mini h-9 bg-rose-500 hover:bg-rose-400 text-white font-semibold rounded-lg text-xs whitespace-nowrap">▶ YouTube</button>
-          <button onclick="abrirMusica('music')" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 font-semibold rounded-lg text-xs whitespace-nowrap">🎧 YT Music</button>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="abrirMusica('yt')" class="boton-vanced col-span-2 mini h-9 font-bold rounded-lg text-xs whitespace-nowrap">▶ Abrir Vanced Mod</button>
+          <button onclick="abrirMusica('music')" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 font-semibold rounded-lg text-xs whitespace-nowrap">🎶 Music</button>
         </div>
+        <div id="musica-app" class="grid grid-cols-2 gap-1.5">
+          <button data-app="revanced" onclick="elegirAppVanced('revanced')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">ReVanced</button>
+          <button data-app="vanced" onclick="elegirAppVanced('vanced')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">Vanced</button>
+        </div>
+        <p id="musica-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
         <div class="grid grid-cols-4 gap-1.5">
           <button onclick="usarMusicaRapida('musica gym motivacion')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">🔥 Gym</button>
           <button onclick="usarMusicaRapida('hip hop workout mix')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">🎤 Rap</button>
@@ -4804,7 +4815,7 @@
         const valor = leerMusica();
         const input = document.getElementById('musica-input');
         if (input && document.activeElement !== input) input.value = valor === MUSICA_POR_DEFECTO ? '' : valor;
-        let resumen = 'YouTube';
+        let resumen = 'música';
         if (valor !== MUSICA_POR_DEFECTO) {
           if (esEnlaceMusica(valor)) resumen = /list=/.test(valor) ? 'tu playlist' : 'tu enlace';
           else resumen = valor.length > 14 ? valor.slice(0, 13) + '…' : valor;
@@ -4824,8 +4835,8 @@
     }
     function usarMusicaRapida(busqueda) {
       try {
-        // Solo abre la búsqueda: no cambia tu enlace guardado.
-        window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(busqueda), '_blank', 'noopener');
+        // Solo abre la búsqueda (en Vanced Mod): no cambia tu enlace guardado.
+        abrirEnVanced('https://www.youtube.com/results?search_query=' + encodeURIComponent(busqueda), 'yt');
       } catch (e) { /* nada */ }
     }
     function abrirMusica(donde) {
@@ -4834,15 +4845,66 @@
         let url;
         if (esEnlaceMusica(valor)) {
           url = valor;
-          // Si es de YouTube y pides YT Music, abrimos lo mismo en music.youtube.com
+          // Si es de YouTube y pides Music, abrimos lo mismo en music.youtube.com
           if (donde === 'music') url = url.replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i, 'https://music.youtube.com/');
         } else {
           const q = encodeURIComponent(valor);
           url = donde === 'music' ? 'https://music.youtube.com/search?q=' + q : 'https://www.youtube.com/results?search_query=' + q;
         }
-        window.open(url, '_blank', 'noopener');
+        abrirEnVanced(url, donde);
       } catch (e) { /* nada */ }
     }
+
+    // NUEVO v65: VANCED MOD / REVANCED. Paquetes de Android de cada app (YouTube y Music).
+    const APPS_VANCED = {
+      revanced: { nombre: 'ReVanced', yt: 'app.revanced.android.youtube', music: 'app.revanced.android.apps.youtube.music' },
+      vanced:   { nombre: 'Vanced',   yt: 'com.vanced.android.youtube',   music: 'com.vanced.android.apps.youtube.music' }
+    };
+    function appVanced() {
+      try { const a = localStorage.getItem('ft4_musicApp'); return APPS_VANCED[a] ? a : 'revanced'; }
+      catch (e) { return 'revanced'; }
+    }
+    function elegirAppVanced(app) {
+      try {
+        if (!APPS_VANCED[app]) return;
+        localStorage.setItem('ft4_musicApp', app);
+        pintarAppVanced();
+      } catch (e) { /* nada */ }
+    }
+    function pintarAppVanced() {
+      try {
+        const app = appVanced();
+        document.querySelectorAll('#musica-app [data-app]').forEach(b => {
+          const activo = b.dataset.app === app;
+          b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+          b.classList.toggle('vanced-activa', activo);
+        });
+      } catch (e) { /* nada */ }
+    }
+    // En Android: intent:// con el paquete de la app elegida. Si no está instalada,
+    // Android abre la versión web. En iPhone u ordenador: la web normal.
+    function abrirEnVanced(urlWeb, donde) {
+      try {
+        const aviso = document.getElementById('musica-aviso');
+        if (aviso) aviso.textContent = '';
+        if (!/android/i.test(navigator.userAgent || '')) { window.open(urlWeb, '_blank', 'noopener'); return; }
+        const app = APPS_VANCED[appVanced()];
+        const paquete = donde === 'music' ? app.music : app.yt;
+        const u = new URL(urlWeb);
+        const intento = 'intent://' + u.host + u.pathname + u.search +
+          '#Intent;scheme=https;package=' + paquete +
+          ';S.browser_fallback_url=' + encodeURIComponent(urlWeb) + ';end';
+        // Si a los 2,5 s seguimos aquí, avisamos (quizá la app no está instalada o tiene otro paquete).
+        const t = setTimeout(() => {
+          if (!document.hidden && aviso) aviso.textContent = `¿No se abrió ${app.nombre}? Comprueba que está instalada o prueba con ${app.nombre === 'ReVanced' ? 'Vanced' : 'ReVanced'}.`;
+        }, 2500);
+        document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
+        window.location.href = intento;
+      } catch (e) {
+        try { window.open(urlWeb, '_blank', 'noopener'); } catch (_) { /* nada */ }
+      }
+    }
+    try { pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
     const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos'];
