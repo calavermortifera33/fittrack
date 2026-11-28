@@ -546,6 +546,7 @@
     html body #ultimo-registro .nota-con { background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); }
     html body #ultimo-registro .nota-linea { color: #fcd34d; font-size: 11px; background: none; border: 0; padding: 0; }
     html body .widget-registro #nota-editor:not(.hidden) { display: flex; }
+    html body #musica-paquete-fila:not(.hidden) { display: flex; }
     /* NUEVO v67: semáforo de progresión (3 luces + etiqueta) */
     html body .semaforo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.4rem 0 0.25rem; height: 1.15rem; border-radius: 999px;
       background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.10); font-size: 10.5px; line-height: 1; }
@@ -1002,9 +1003,24 @@
           <button onclick="abrirMusica('yt')" class="boton-vanced col-span-2 mini h-9 font-bold rounded-lg text-xs whitespace-nowrap">▶ Abrir Vanced Mod</button>
           <button onclick="abrirMusica('music')" class="mini h-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 font-semibold rounded-lg text-xs whitespace-nowrap">🎶 Music</button>
         </div>
-        <div id="musica-app" class="grid grid-cols-2 gap-1.5">
+        <div id="musica-app" class="grid grid-cols-3 gap-1.5">
           <button data-app="revanced" onclick="elegirAppVanced('revanced')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">ReVanced</button>
           <button data-app="vanced" onclick="elegirAppVanced('vanced')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">Vanced</button>
+          <button data-app="otra" onclick="elegirAppVanced('otra')" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px] whitespace-nowrap">✏️ Mi app</button>
+        </div>
+        <!-- NUEVO v70: paquete de TU app mod (lo ves en Ajustes > Aplicaciones > la app, o con «Package Name Viewer») -->
+        <div id="musica-paquete-fila" class="hidden flex gap-1.5">
+          <input id="musica-paquete" type="text" list="paquetes-mod" maxlength="120" autocapitalize="off" autocorrect="off" spellcheck="false"
+            placeholder="Paquete, ej. app.rvx.android.youtube" onkeydown="if (event.key === 'Enter') guardarPaqueteVanced()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarPaqueteVanced()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-2.5 py-1 rounded-xl text-xs">✓</button>
+          <datalist id="paquetes-mod">
+            <option value="app.revanced.android.youtube">ReVanced (sin root)</option>
+            <option value="app.rvx.android.youtube">ReVanced Extended (RVX)</option>
+            <option value="anddea.youtube">RVX (anddea)</option>
+            <option value="com.vanced.android.youtube">YouTube Vanced</option>
+            <option value="com.google.android.youtube">Mod con root / YouTube</option>
+          </datalist>
         </div>
         <p id="musica-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
         <div class="grid grid-cols-4 gap-1.5">
@@ -5043,12 +5059,37 @@
       vanced:   { nombre: 'Vanced',   yt: 'com.vanced.android.youtube',   music: 'com.vanced.android.apps.youtube.music' }
     };
     function appVanced() {
-      try { const a = localStorage.getItem('ft4_musicApp'); return APPS_VANCED[a] ? a : 'revanced'; }
+      try { const a = localStorage.getItem('ft4_musicApp'); return (APPS_VANCED[a] || a === 'otra') ? a : 'revanced'; }
       catch (e) { return 'revanced'; }
+    }
+    // NUEVO v70: paquete escrito por ti (para mods con otro nombre de paquete).
+    function paquetePropio() {
+      try { return (localStorage.getItem('ft4_musicPkg') || '').trim(); } catch (e) { return ''; }
+    }
+    function datosAppVanced() {
+      const a = appVanced();
+      if (a !== 'otra') return APPS_VANCED[a];
+      const pkg = paquetePropio() || APPS_VANCED.revanced.yt;
+      return { nombre: 'tu app', yt: pkg, music: APPS_VANCED.revanced.music };
+    }
+    function guardarPaqueteVanced() {
+      try {
+        const input = document.getElementById('musica-paquete');
+        const pkg = input.value.trim().replace(/\s+/g, '');
+        // Un nombre de paquete válido: letras, números, _ y puntos (ej. app.rvx.android.youtube).
+        if (pkg && !/^[a-zA-Z][\w]*(\.[a-zA-Z_][\w]*)+$/.test(pkg)) {
+          document.getElementById('musica-aviso').textContent = 'Ese nombre de paquete no es válido (ej.: app.rvx.android.youtube).';
+          return;
+        }
+        if (pkg) localStorage.setItem('ft4_musicPkg', pkg); else localStorage.removeItem('ft4_musicPkg');
+        input.value = pkg;
+        input.blur();
+        document.getElementById('musica-aviso').textContent = pkg ? `✓ Guardado: se abrirá ${pkg}` : '';
+      } catch (e) { /* nada */ }
     }
     function elegirAppVanced(app) {
       try {
-        if (!APPS_VANCED[app]) return;
+        if (!APPS_VANCED[app] && app !== 'otra') return;
         localStorage.setItem('ft4_musicApp', app);
         pintarAppVanced();
       } catch (e) { /* nada */ }
@@ -5061,6 +5102,12 @@
           b.setAttribute('aria-pressed', activo ? 'true' : 'false');
           b.classList.toggle('vanced-activa', activo);
         });
+        const fila = document.getElementById('musica-paquete-fila');   // NUEVO v70
+        if (fila) {
+          fila.classList.toggle('hidden', app !== 'otra');
+          const input = document.getElementById('musica-paquete');
+          if (input && document.activeElement !== input) input.value = paquetePropio();
+        }
       } catch (e) { /* nada */ }
     }
     // En Android: intent:// con el paquete de la app elegida. Si no está instalada,
@@ -5070,15 +5117,17 @@
         const aviso = document.getElementById('musica-aviso');
         if (aviso) aviso.textContent = '';
         if (!/android/i.test(navigator.userAgent || '')) { window.open(urlWeb, '_blank', 'noopener'); return; }
-        const app = APPS_VANCED[appVanced()];
+        const app = datosAppVanced();
         const paquete = donde === 'music' ? app.music : app.yt;
         const u = new URL(urlWeb);
+        // Si la app no está, Android abre la web móvil (m.youtube.com / music.youtube.com).
+        const respaldo = urlWeb.replace(/^https?:\/\/(www\.)?youtube\.com\//i, 'https://m.youtube.com/');
         const intento = 'intent://' + u.host + u.pathname + u.search +
-          '#Intent;scheme=https;package=' + paquete +
-          ';S.browser_fallback_url=' + encodeURIComponent(urlWeb) + ';end';
+          '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=' + paquete +
+          ';S.browser_fallback_url=' + encodeURIComponent(respaldo) + ';end';
         // Si a los 2,5 s seguimos aquí, avisamos (quizá la app no está instalada o tiene otro paquete).
         const t = setTimeout(() => {
-          if (!document.hidden && aviso) aviso.textContent = `¿No se abrió ${app.nombre}? Comprueba que está instalada o prueba con ${app.nombre === 'ReVanced' ? 'Vanced' : 'ReVanced'}.`;
+          if (!document.hidden && aviso) aviso.textContent = `¿No se abrió ${app.nombre}? Toca ✏️ Mi app y escribe el paquete de tu mod (Ajustes › Aplicaciones › la app).`;
         }, 2500);
         document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
         window.location.href = intento;
@@ -5089,10 +5138,10 @@
     try { pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
-    const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp'];
+    const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
     function leerClaveCopia(clave) {
       const crudo = localStorage.getItem(clave);
       if (crudo === null) return null;
@@ -5136,7 +5185,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
