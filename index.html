@@ -485,6 +485,18 @@
     html body #cajitas-copia > details[open] > :not(summary) { max-height: 42dvh; overflow-y: auto; }
     /* Desplazar a un bloque deja el hueco justo (ya no hay barra pegada encima) */
     html body #contenido-app .scroll-mt-14 { scroll-margin-top: 0.5rem; }
+    /* NUEVO v61: Nutrición y Entreno unidas en un solo selector de cristal, sin hueco en medio */
+    html body #barra-pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 !important; column-gap: 0 !important; }
+    html body #barra-pestanas > #tab-nutri, html body #barra-pestanas > #tab-entreno {
+      margin: 0 !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: none !important;
+    }
+    html body #barra-pestanas > #tab-nutri.bg-slate-800, html body #barra-pestanas > #tab-entreno.bg-slate-800 {
+      background: rgba(255, 255, 255, 0.07) !important;
+    }
+    html body #barra-pestanas > #tab-nutri { border-radius: 0.85rem 0 0 0.85rem !important; border-right: 0 !important; }
+    html body #barra-pestanas > #tab-entreno { border-radius: 0 0.85rem 0.85rem 0 !important; border-left: 0 !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
