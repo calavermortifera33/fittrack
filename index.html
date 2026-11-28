@@ -570,6 +570,17 @@
     html body .evo-vacio { color: #94a3b8; font-size: 11px; text-align: center; padding: 1.2rem 0.5rem; }
     html body #evo-tipo .evo-activo { background: rgba(52, 211, 153, 0.22); border: 1px solid rgba(110, 231, 183, 0.6); color: #ecfdf5; font-weight: 700; }
     html body #evo-ctrl-medidas:not(.hidden) { display: flex; }
+    /* NUEVO v74: rutinas */
+    html body #btn-rutinas { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); color: #d1fae5; }
+    html body #btn-rutinas.rutina-on, html body #btn-rutinas[aria-expanded="true"] { background: rgba(52, 211, 153, 0.22); border-color: rgba(110, 231, 183, 0.6); color: #ecfdf5; }
+    html body .rutinas-panel { background: rgba(0, 0, 0, 0.30); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 0.9rem; padding: 0.45rem 0.5rem; }
+    html body .rutina-crear { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.75rem; padding: 0.3rem 0.5rem; }
+    html body .rutina-tira { scrollbar-width: none; }
+    html body .rutina-tira::-webkit-scrollbar { display: none; }
+    html body .rutina-chip { flex-shrink: 0; height: 1.6rem; padding: 0 0.55rem; border-radius: 999px; font-size: 11px; white-space: nowrap;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #e2e8f0; }
+    html body .rutina-chip.activo { border-color: rgba(110, 231, 183, 0.75); background: rgba(52, 211, 153, 0.18); font-weight: 700; }
+    html body .rutina-chip.hecho { color: #6ee7b7; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -872,7 +883,36 @@
   <section id="seccion-entreno" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
     <!-- NUEVO: WIDGET DE REGISTRO (cristal oscuro): ejercicio, estado, Peso/Series/Reps y Guardar -->
     <div id="widget-registro" class="widget-registro space-y-1.5">
+    <div class="flex items-center justify-between gap-2">
     <h2 class="text-[12px] font-semibold text-emerald-300 tracking-wide">🏋️ Entrenamiento y Progresión</h2>
+    <!-- NUEVO v74: RUTINAS Y PLANTILLAS -->
+    <button id="btn-rutinas" onclick="alternarPanelRutinas()" aria-expanded="false" class="mini shrink-0 h-7 px-2.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">📋 Rutinas</button>
+    </div>
+    <div id="panel-rutinas" class="hidden rutinas-panel space-y-1.5">
+      <ul id="lista-rutinas" class="space-y-1 text-[11px]"></ul>
+      <div id="plantillas-rutina" class="flex flex-wrap gap-1 text-[11px]"></div>
+      <details id="crear-rutina" class="rutina-crear">
+        <summary class="cursor-pointer text-[11px] font-semibold text-emerald-300">＋ Crear rutina</summary>
+        <div class="space-y-1.5 pt-1.5">
+          <input id="rutina-nombre" type="text" maxlength="30" placeholder="Nombre (ej. Día de empuje)"
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <div class="flex gap-1">
+            <select id="rutina-ejercicio" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-1.5 py-1 text-xs"></select>
+            <input id="rutina-series" type="number" inputmode="numeric" min="1" placeholder="Ser." class="w-12 bg-slate-800 border border-slate-700 rounded-xl px-1 py-1 text-xs text-center" />
+            <input id="rutina-reps" type="text" maxlength="7" placeholder="Reps" class="w-14 bg-slate-800 border border-slate-700 rounded-xl px-1 py-1 text-xs text-center" />
+            <button onclick="anadirARutina()" class="shrink-0 bg-slate-700 hover:bg-slate-600 rounded-xl px-2 text-xs">＋</button>
+          </div>
+          <ul id="rutina-borrador" class="space-y-0.5 text-[11px] empty:hidden"></ul>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="rutinaDesdeHoy()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">⤵ Copiar lo de hoy</button>
+            <button onclick="guardarRutina()" class="mini h-8 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg text-[11px]">✓ Guardar rutina</button>
+          </div>
+        </div>
+      </details>
+      <p id="aviso-rutinas" class="text-[11px] text-slate-400 empty:hidden"></p>
+    </div>
+    <!-- Ejercicios de la rutina cargada hoy: toca uno para elegirlo -->
+    <div id="rutina-activa" class="hidden"></div>
 
     <select id="ejercicio-select" onchange="actualizarFormularioEjercicio(); document.getElementById('aviso-entreno').textContent = ''; cerrarNotaEjercicio();" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm">
       <optgroup label="2. Fuerza con pesas (progresión por carga)">
@@ -3405,6 +3445,179 @@
       render();
     }
 
+
+    // ---------- NUEVO v74: RUTINAS Y PLANTILLAS ----------
+    // 'ft4_routines' = [{ id, name, items: [{ exKey, sets, reps }] }]
+    // 'ft4_activeRoutine' = { id, date }  (la rutina cargada para ese día)
+    const PLANTILLAS_RUTINA = [
+      { name: 'Empuje', items: [{ exKey: 'press_banca', sets: 4, reps: '8-12' }, { exKey: 'fondos_libre', sets: 3, reps: '8-15' }, { exKey: 'flexiones', sets: 3, reps: '10-20' }] },
+      { name: 'Tirón', items: [{ exKey: 'dominadas_libre', sets: 4, reps: '6-12' }, { exKey: 'remo_pesa', sets: 4, reps: '8-12' }] },
+      { name: 'Pierna', items: [{ exKey: 'sentadilla_pesa', sets: 4, reps: '8-12' }, { exKey: 'sentadilla_libre', sets: 3, reps: '15-25' }] },
+      { name: 'Lastrada', items: [{ exKey: 'dominadas_lastradas', sets: 4, reps: '5-10' }, { exKey: 'fondos_lastrados', sets: 4, reps: '6-12' }, { exKey: 'flexiones_lastradas', sets: 3, reps: '8-15' }] }
+    ];
+    let borradorRutina = [];
+    function leerRutinas() {
+      try { const r = JSON.parse(localStorage.getItem('ft4_routines') || '[]'); return Array.isArray(r) ? r.filter(x => x && Array.isArray(x.items)) : []; }
+      catch (e) { return []; }
+    }
+    function guardarRutinas(lista) { try { localStorage.setItem('ft4_routines', JSON.stringify(lista)); } catch (e) { /* nada */ } }
+    function rutinaActiva() {
+      try {
+        const a = JSON.parse(localStorage.getItem('ft4_activeRoutine') || 'null');
+        if (!a || a.date !== fechaSeleccionada()) return null;
+        return leerRutinas().find(r => r.id === a.id) || null;
+      } catch (e) { return null; }
+    }
+    function avisoRutinas(t) { const p = document.getElementById('aviso-rutinas'); if (p) p.textContent = t || ''; }
+    function alternarPanelRutinas(forzar) {
+      const panel = document.getElementById('panel-rutinas');
+      const abrir = typeof forzar === 'boolean' ? forzar : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !abrir);
+      document.getElementById('btn-rutinas').setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      if (abrir) pintarPanelRutinas();
+    }
+    function textoItem(it) {
+      const ex = EXERCISE_DB[it.exKey];
+      return `${ex ? ex.name : it.exKey} · ${it.sets}×${it.reps || '?'}`;
+    }
+    function pintarPanelRutinas() {
+      try {
+        const rutinas = leerRutinas();
+        const activa = rutinaActiva();
+        document.getElementById('lista-rutinas').innerHTML = rutinas.length ? rutinas.map(r => `<li class="rutina-fila flex items-center gap-1.5 min-w-0">
+            <span class="min-w-0 flex-1 truncate"><b class="text-slate-100">${escaparHTML(r.name)}</b> <span class="text-slate-400">· ${r.items.length} ejerc.</span></span>
+            <button onclick="cargarRutina('${r.id}')" class="mini shrink-0 h-7 px-2.5 rounded-lg font-semibold ${activa && activa.id === r.id ? 'bg-slate-700 text-emerald-300' : 'bg-emerald-500 text-slate-950'}">${activa && activa.id === r.id ? '✓ Hoy' : '▶ Cargar'}</button>
+            <button onclick="borrarRutina('${r.id}')" title="Borrar rutina" class="mini shrink-0 h-7 w-7 rounded-lg bg-slate-800 border border-slate-700 text-slate-400">✕</button>
+          </li>`).join('') : '<li class="text-slate-400">Aún no tienes rutinas. Crea una o empieza con una plantilla:</li>';
+        const nombres = new Set(rutinas.map(r => r.name));
+        document.getElementById('plantillas-rutina').innerHTML = PLANTILLAS_RUTINA
+          .map((p, i) => nombres.has(p.name) ? '' : `<button onclick="usarPlantilla(${i})" class="mini h-7 px-2.5 rounded-full bg-slate-800 border border-slate-700">＋ ${escaparHTML(p.name)}</button>`).join('');
+        const sel = document.getElementById('rutina-ejercicio');
+        if (!sel.options.length) {
+          sel.innerHTML = Object.keys(EXERCISE_DB).map(k => `<option value="${k}">${escaparHTML(EXERCISE_DB[k].name)}</option>`).join('');
+        }
+        document.getElementById('rutina-borrador').innerHTML = borradorRutina.map((it, i) =>
+          `<li class="flex items-center gap-1.5"><span class="min-w-0 flex-1 truncate text-slate-300">${i + 1}. ${escaparHTML(textoItem(it))}</span>
+            <button onclick="quitarDeBorrador(${i})" class="mini shrink-0 text-slate-500 px-1">✕</button></li>`).join('');
+      } catch (e) { /* nada */ }
+    }
+    function usarPlantilla(i) {
+      const p = PLANTILLAS_RUTINA[i];
+      if (!p) return;
+      const lista = leerRutinas();
+      lista.push({ id: nuevoId(), name: p.name, items: p.items.map(x => Object.assign({}, x)) });
+      guardarRutinas(lista);
+      avisoRutinas(`✓ Rutina «${p.name}» creada. Pulsa ▶ Cargar para entrenarla hoy.`);
+      pintarPanelRutinas();
+    }
+    function anadirARutina() {
+      const exKey = document.getElementById('rutina-ejercicio').value;
+      const sets = parseInt(document.getElementById('rutina-series').value, 10) || 3;
+      const ex = EXERCISE_DB[exKey];
+      if (!ex) return;
+      const reps = (document.getElementById('rutina-reps').value || '').trim().replace(/[^\d\-–]/g, '') || `${ex.minReps}-${ex.maxReps}`;
+      borradorRutina.push({ exKey, sets: Math.min(Math.max(sets, 1), 20), reps });
+      document.getElementById('rutina-series').value = '';
+      document.getElementById('rutina-reps').value = '';
+      pintarPanelRutinas();
+    }
+    function quitarDeBorrador(i) { borradorRutina.splice(i, 1); pintarPanelRutinas(); }
+    // Copia como rutina los ejercicios que has apuntado en el día elegido.
+    function rutinaDesdeHoy() {
+      const dia = state.workouts.filter(w => w.date === fechaSeleccionada()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (!dia.length) { avisoRutinas('Hoy no hay series apuntadas para copiar.'); return; }
+      const porEj = {};
+      dia.forEach(w => {
+        if (!porEj[w.exKey]) porEj[w.exKey] = { exKey: w.exKey, sets: 0, reps: String(w.reps) };
+        porEj[w.exKey].sets += w.sets || 1;
+      });
+      borradorRutina = Object.values(porEj);
+      avisoRutinas('Copiado lo de hoy. Ponle nombre y pulsa ✓ Guardar rutina.');
+      pintarPanelRutinas();
+    }
+    function guardarRutina() {
+      const nombre = document.getElementById('rutina-nombre').value.trim().slice(0, 30);
+      if (!nombre) { avisoRutinas('Ponle un nombre a la rutina.'); return; }
+      if (!borradorRutina.length) { avisoRutinas('Añade al menos un ejercicio con ＋.'); return; }
+      const lista = leerRutinas();
+      lista.push({ id: nuevoId(), name: nombre, items: borradorRutina.slice() });
+      guardarRutinas(lista);
+      borradorRutina = [];
+      document.getElementById('rutina-nombre').value = '';
+      document.getElementById('crear-rutina').open = false;
+      avisoRutinas(`✓ Rutina «${nombre}» guardada.`);
+      pintarPanelRutinas();
+    }
+    async function borrarRutina(id) {
+      const r = leerRutinas().find(x => x.id === id);
+      if (!r || !await confirmar(`¿Borrar la rutina «${r.name}»?`)) return;
+      guardarRutinas(leerRutinas().filter(x => x.id !== id));
+      try { const a = JSON.parse(localStorage.getItem('ft4_activeRoutine') || 'null'); if (a && a.id === id) localStorage.removeItem('ft4_activeRoutine'); } catch (e) { /* nada */ }
+      pintarPanelRutinas();
+      pintarRutinaActiva();
+    }
+    function cargarRutina(id) {
+      try {
+        const r = leerRutinas().find(x => x.id === id);
+        if (!r) return;
+        localStorage.setItem('ft4_activeRoutine', JSON.stringify({ id, date: fechaSeleccionada() }));
+        alternarPanelRutinas(false);
+        pintarRutinaActiva();
+        const pendiente = r.items.findIndex(it => seriesHechas(it.exKey) < it.sets);
+        elegirDeRutina(pendiente >= 0 ? pendiente : 0);
+      } catch (e) { /* nada */ }
+    }
+    function quitarRutinaActiva() {
+      try { localStorage.removeItem('ft4_activeRoutine'); } catch (e) { /* nada */ }
+      pintarRutinaActiva();
+    }
+    function seriesHechas(exKey) {
+      return state.workouts.filter(w => w.exKey === exKey && w.date === fechaSeleccionada()).reduce((s, w) => s + (w.sets || 0), 0);
+    }
+    function elegirDeRutina(i) {
+      try {
+        const r = rutinaActiva();
+        const it = r && r.items[i];
+        if (!it || !EXERCISE_DB[it.exKey]) return;
+        const sel = document.getElementById('ejercicio-select');
+        sel.value = it.exKey;
+        actualizarFormularioEjercicio();
+        try { cerrarNotaEjercicio(); } catch (e) { /* nada */ }
+        const series = document.getElementById('series-input');
+        if (!series.value) series.value = it.sets;
+        document.getElementById('reps-input').placeholder = it.reps || '10';
+        pintarRutinaActiva(i);
+      } catch (e) { /* nada */ }
+    }
+    function pintarRutinaActiva(elegido) {
+      const caja = document.getElementById('rutina-activa');
+      if (!caja) return;
+      try {
+        const r = rutinaActiva();
+        const boton = document.getElementById('btn-rutinas');
+        if (!r) { caja.classList.add('hidden'); caja.innerHTML = ''; boton.classList.remove('rutina-on'); boton.textContent = '📋 Rutinas'; return; }
+        boton.classList.add('rutina-on');
+        boton.textContent = '📋 ' + (r.name.length > 12 ? r.name.slice(0, 11) + '…' : r.name);
+        const actual = document.getElementById('ejercicio-select').value;
+        let hechos = 0;
+        const chips = r.items.map((it, i) => {
+          const ex = EXERCISE_DB[it.exKey];
+          if (!ex) return '';
+          const n = seriesHechas(it.exKey), ok = n >= it.sets;
+          if (ok) hechos++;
+          const activo = elegido === i || (elegido === undefined && it.exKey === actual);
+          return `<button onclick="elegirDeRutina(${i})" class="rutina-chip${ok ? ' hecho' : ''}${activo ? ' activo' : ''}">
+            ${ok ? '✓ ' : ''}${escaparHTML(ex.name.split(' (')[0])} <span class="opacity-70">${Math.min(n, it.sets)}/${it.sets}×${escaparHTML(String(it.reps || ''))}</span></button>`;
+        }).join('');
+        caja.innerHTML = `<div class="flex items-center gap-1.5 min-w-0">
+          <div class="rutina-tira flex-1 min-w-0 flex gap-1 overflow-x-auto">${chips}</div>
+          <span class="shrink-0 text-[10.5px] ${hechos === r.items.length ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${hechos}/${r.items.length}</span>
+          <button onclick="quitarRutinaActiva()" title="Quitar rutina de hoy" class="mini shrink-0 h-6 w-6 rounded-md bg-slate-800 border border-slate-700 text-slate-400 text-[11px]">✕</button>
+        </div>`;
+        caja.classList.remove('hidden');
+      } catch (e) { caja.classList.add('hidden'); }
+    }
+
     function addWorkout() {
       const exKey = document.getElementById('ejercicio-select').value;
       const ex = EXERCISE_DB[exKey];
@@ -3628,6 +3841,7 @@
       pintarCombustibleRendimiento();   // NUEVO
       try { pintarRadarConstancia(); } catch (e) { /* nunca rompe render */ }
       try { pintarRecords(); } catch (e) { /* nunca rompe render */ }
+      try { pintarRutinaActiva(); } catch (e) { /* nada */ }   // NUEVO v74
       try { if (document.getElementById('records-personales').open) pintarEvolucion(); } catch (e) { /* nada */ }   // NUEVO v73
       try {   // NUEVO: dato de la cajita Descanso (tu descanso guardado para este tipo de ejercicio)
         const exSel = EXERCISE_DB[document.getElementById('ejercicio-select').value];
@@ -5497,7 +5711,7 @@
     try { pintarMusica(); pintarAppVanced(); } catch (e) { /* nada */ }
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
@@ -5544,7 +5758,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
