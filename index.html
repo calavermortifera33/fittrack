@@ -4383,10 +4383,59 @@
     // TensorFlow.js + MoveNet (detección de postura). Se descarga solo la primera vez que lo usas
     // y todo se calcula en tu móvil. MoveNet encuentra 17 puntos del cuerpo (hombros, codos, caderas…);
     // con ellos medimos ángulos y contamos repeticiones.
+    // MEJORADO v92: IA principal = MediaPipe Pose Landmarker «heavy» (el modo más preciso) de Google (33 puntos, incluidos
+    // talones y puntas de los pies; más precisa y estable que MoveNet Lightning). Usa la GPU del móvil
+    // si puede. Si no carga, se usa MoveNet como antes (de reserva).
+    const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+    const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task';
+    const MP_ARCHIVOS = [MP_BASE + '/vision_bundle.mjs', MP_BASE + '/wasm/vision_wasm_internal.js', MP_BASE + '/wasm/vision_wasm_internal.wasm', MP_MODELO];
+    // Los 33 puntos de MediaPipe con el mismo nombre que usaba MoveNet (así el conteo y las correcciones no cambian).
+    const MP_NOMBRES = [[0, 'nose'], [2, 'left_eye'], [5, 'right_eye'], [7, 'left_ear'], [8, 'right_ear'],
+      [11, 'left_shoulder'], [12, 'right_shoulder'], [13, 'left_elbow'], [14, 'right_elbow'], [15, 'left_wrist'], [16, 'right_wrist'],
+      [23, 'left_hip'], [24, 'right_hip'], [25, 'left_knee'], [26, 'right_knee'], [27, 'left_ankle'], [28, 'right_ankle'],
+      [29, 'left_heel'], [30, 'right_heel'], [31, 'left_foot_index'], [32, 'right_foot_index']];
+    let motorIA = '';
+    async function crearDetectorMediaPipe() {
+      const vision = await import(MP_BASE + '/vision_bundle.mjs');
+      const archivos = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+      const opciones = delegate => ({ baseOptions: { modelAssetPath: MP_MODELO, delegate }, runningMode: 'VIDEO', numPoses: 1,
+        minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      let lm, gpu = true;
+      try { lm = await vision.PoseLandmarker.createFromOptions(archivos, opciones('GPU')); }
+      catch (e) { gpu = false; lm = await vision.PoseLandmarker.createFromOptions(archivos, opciones('CPU')); }
+      motorIA = 'MediaPipe Heavy' + (gpu ? ' · GPU' : '');
+      let modo = 'VIDEO', ultimoT = 0;
+      return {
+        async estimatePoses(src) {
+          const esVideo = typeof HTMLVideoElement !== 'undefined' && src instanceof HTMLVideoElement;
+          const quiero = esVideo ? 'VIDEO' : 'IMAGE';
+          if (modo !== quiero) { await lm.setOptions({ runningMode: quiero }); modo = quiero; }
+          const w = esVideo ? src.videoWidth : (src.naturalWidth || src.width);
+          const h = esVideo ? src.videoHeight : (src.naturalHeight || src.height);
+          let r;
+          if (esVideo) { let t = performance.now(); if (t <= ultimoT) t = ultimoT + 1; ultimoT = t; r = lm.detectForVideo(src, t); }
+          else r = lm.detect(src);
+          const puntos = r && r.landmarks && r.landmarks[0];
+          if (!puntos) return [];
+          return [{ keypoints: MP_NOMBRES.map(([i, name]) => {
+            const q = puntos[i];
+            const fuera = q.x < -0.02 || q.x > 1.02 || q.y < -0.02 || q.y > 1.02;
+            const vis = typeof q.visibility === 'number' && q.visibility > 0 ? q.visibility : 0.9;
+            return { name, x: q.x * w, y: q.y * h, score: fuera ? 0.1 : vis };
+          }) }];
+        }
+      };
+    }
     let promesaPose = null;
     function cargarDetectorPose() {
       if (!promesaPose) {
-        promesaPose = (async () => {
+        promesaPose = crearDetectorMediaPipe().catch(() => cargarMoveNet())
+          .catch(e => { promesaPose = null; throw e; });
+      }
+      return promesaPose;
+    }
+    function cargarMoveNet() {
+        return (async () => {
           if (!window.tf) await cargarScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
           if (!window.poseDetection) {
             // pose-detection pide también este archivo pequeño aunque usemos MoveNet.
@@ -4396,13 +4445,13 @@
           try { await tf.setBackend('webgl'); } catch (_) { /* usa el que haya */ }
           await tf.ready();
           const pd = window.poseDetection;
-          return pd.createDetector(pd.SupportedModels.MoveNet, {
+          const d = await pd.createDetector(pd.SupportedModels.MoveNet, {
             modelType: pd.movenet.modelType.SINGLEPOSE_LIGHTNING,
             enableSmoothing: true
           });
-        })().catch(e => { promesaPose = null; throw e; });
-      }
-      return promesaPose;
+          motorIA = 'MoveNet (reserva)';
+          return d;
+        })();
     }
 
     // Ángulo en el punto b (en grados) formado por a-b-c.
@@ -4645,7 +4694,9 @@
         ctx.fillRect(8, alto - 40, 92, 32);
         ctx.fillStyle = '#fff';
         ctx.font = `bold ${Math.max(16, ancho / 30)}px sans-serif`;
-        ctx.fillText(`${Math.round(angulo)}°`, 16, alto - 16);
+        // MEJORADO v92: con la cámara frontal (en espejo) el número se leía al revés
+        if (/scaleX\(-1\)/.test(lienzo.style.transform)) { ctx.save(); ctx.scale(-1, 1); ctx.fillText(`${Math.round(angulo)}°`, -92, alto - 16); ctx.restore(); }
+        else ctx.fillText(`${Math.round(angulo)}°`, 16, alto - 16);
       }
     }
 
@@ -4658,7 +4709,7 @@
       }
       const boton = document.getElementById('ia-camara-btn');
       boton.disabled = true;
-      avisoIA(promesaPose ? 'Abriendo la cámara…' : 'Preparando la IA (solo la primera vez tarda, unos 10 MB)…');
+      avisoIA(promesaPose ? 'Abriendo la cámara…' : 'Preparando la IA (solo la primera vez tarda, unos 35 MB)…');
       let detector;
       try { detector = await cargarDetectorPose(); }
       catch (_) {
@@ -4668,7 +4719,7 @@
       }
       try {
         ia.flujo = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: ia.frontal ? 'user' : 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+          video: { facingMode: ia.frontal ? 'user' : 'environment', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false
         });
       } catch (e) {
         boton.disabled = false;
@@ -4689,6 +4740,7 @@
       boton.disabled = false;
       boton.textContent = '⏹ Parar';
       reiniciarIA();
+      if (motorIA) avisoIA(`Contador a 0. Empieza cuando quieras. · IA: ${motorIA}`);
 
       let ocupado = false;
       const paso = async () => {
@@ -4740,7 +4792,7 @@
       input.value = '';
       if (!archivo) return;
       if (ia.corriendo) pararIA();
-      avisoIA(promesaPose ? 'Analizando la foto…' : 'Preparando la IA (solo la primera vez tarda, unos 10 MB)…');
+      avisoIA(promesaPose ? 'Analizando la foto…' : 'Preparando la IA (solo la primera vez tarda, unos 35 MB)…');
       let detector;
       try { detector = await cargarDetectorPose(); }
       catch (_) { avisoIA('No se pudo descargar la IA (¿sin internet?). Prueba más tarde.', 'error'); return; }
@@ -5282,9 +5334,10 @@
       try {
         if (!('caches' in window) || !navigator.serviceWorker) { el.textContent = '📴 Este navegador no guarda la app sin conexión.'; bt.classList.add('hidden'); return; }
         let n = 0;
-        for (const u of LIBRERIAS_OFFLINE) { if (await caches.match(u)) n++; }
-        const listo = n === LIBRERIAS_OFFLINE.length;
-        el.textContent = listo ? '📴 Sin conexión: todo listo ✓' : `📴 Sin conexión: tus datos sí; cámara/IA ${n}/${LIBRERIAS_OFFLINE.length}`;
+        const todos = LIBRERIAS_OFFLINE.concat(MP_ARCHIVOS);   // MEJORADO v92: también la IA nueva
+        for (const u of todos) { if (await caches.match(u)) n++; }
+        const listo = n === todos.length;
+        el.textContent = listo ? '📴 Sin conexión: todo listo ✓' : `📴 Sin conexión: tus datos sí; cámara/IA ${n}/${todos.length}`;
         el.className = 'min-w-0 flex-1 leading-tight ' + (listo ? 'text-emerald-400' : 'text-slate-400');
         bt.classList.toggle('hidden', listo);
       } catch (e) { el.textContent = '📴 Sin conexión: tus datos siempre funcionan.'; }
@@ -5298,6 +5351,10 @@
         const cache = await caches.open((reg && reg.active && (await caches.keys()).find(k => k.startsWith('fittrack-'))) || 'fittrack-extra');
         await Promise.all(LIBRERIAS_OFFLINE.map(async u => {
           try { if (!(await caches.match(u))) cache.put(u, await fetch(u, { mode: 'no-cors' })); } catch (e) { /* esa no */ }
+        }));
+        // NUEVO v92: la IA de postura (MediaPipe) se guarda «con permiso» (cors) para poder cargarla sin conexión.
+        await Promise.all(MP_ARCHIVOS.map(async u => {
+          try { if (!(await caches.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await cache.put(u, r); } } catch (e) { /* esa no */ }
         }));
         try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* nada */ }
       } catch (e) { /* nada */ }
@@ -7566,7 +7623,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v91';
+    const VERSION_APP = 'v92';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
