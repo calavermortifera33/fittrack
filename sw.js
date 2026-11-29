@@ -2,7 +2,7 @@
 // para que abra rápido y funcione aunque no haya internet.
 // Cuando cambies index.html, sube este número (v1 -> v2) para que los móviles
 // descarguen la versión nueva.
-const VERSION = 'fittrack-v83';
+const VERSION = 'fittrack-v84';
 // Prefijo de las cachés de ESTA app (para no tocar las de otra app del mismo dominio).
 const PREFIJO = VERSION.replace(/v\d+$/, '');
 

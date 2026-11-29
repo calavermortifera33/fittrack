@@ -677,6 +677,58 @@
     html body #cajitas-nutri-arriba > details.caja-mas { display: none !important; }   /* en Nutrición manda el botón de abajo */
     html body .mas-nutri { background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(255, 255, 255, 0.14); color: #94a3b8; }
     html body .mas-nutri:hover { color: #e2e8f0; }
+    /* ===== NUEVO v84: BARRA DE PESTAÑAS ABAJO, INICIO, PESO Y AJUSTES ===== */
+    html body > header { order: 1; }
+    html body #contenido-app { order: 2; }
+    html body #barra-pestanas { order: 3; margin: 0.45rem 0 0 !important; padding: 0.3rem !important; border-radius: 1.3rem; border: 1px solid rgba(255, 255, 255, 0.10);
+      display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 0.25rem !important; position: relative; top: auto; }
+    html body #barra-pestanas > .tab-abajo { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 52px;
+      margin: 0 !important; border: 0 !important; border-radius: 1rem !important; background: transparent !important; color: #94a3b8; font-size: 10.5px; font-weight: 600; box-shadow: none !important; }
+    html body #barra-pestanas > .tab-abajo .tab-ico { font-size: 19px; line-height: 1.15; filter: grayscale(0.6) opacity(0.75); transition: filter .15s, transform .15s; }
+    html body #barra-pestanas > .tab-abajo.activa { color: #f8fafc; background: rgba(255, 255, 255, 0.10) !important; }
+    html body #barra-pestanas > .tab-abajo.activa .tab-ico { filter: none; transform: translateY(-1px); }
+    html body #barra-pestanas > .tab-nutri.activa { color: #7dd3fc; }
+    html body #barra-pestanas > .tab-entreno.activa { color: #6ee7b7; }
+    html body #barra-pestanas > #tab-nutri.tab-abajo, html body #barra-pestanas > #tab-entreno.tab-abajo { border: 0 !important; border-radius: 1rem !important; background: transparent !important; }
+    html body #barra-pestanas > #tab-nutri.tab-abajo.activa, html body #barra-pestanas > #tab-entreno.tab-abajo.activa { background: rgba(255, 255, 255, 0.10) !important; }
+    /* En Peso ya se apunta arriba: el campo repetido de Progreso se esconde (sigue existiendo) */
+    html body #cajitas-peso #evo-ctrl-peso { display: none !important; }
+    html body #barra-pestanas > .tab-peso.activa { color: #c4b5fd; }
+    html body #barra-pestanas .tab-punto { position: absolute; top: 7px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 9999px; background: #fbbf24; box-shadow: 0 0 0 2px rgba(10, 15, 28, 0.9); }
+    /* Resumen grande */
+    html body .hero-kcal { background: linear-gradient(160deg, rgba(56, 189, 248, 0.10), rgba(0, 0, 0, 0.40) 55%); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 1.1rem; padding: 0.85rem 0.9rem; }
+    html body #peso-hero.hero-kcal { background: linear-gradient(160deg, rgba(167, 139, 250, 0.13), rgba(0, 0, 0, 0.40) 55%); }
+    html body .hero-num { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    html body .hero-num.hero-pasado { color: #fcd34d; }
+    html body .peso-barra { background: linear-gradient(90deg, #a78bfa, #34d399); }
+    /* Botón flotante «+ Añadir comida» */
+    html body .fab-comida { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(max(0.45rem, env(safe-area-inset-bottom)) + 70px);
+      padding: 0.7rem 1.4rem; border-radius: 9999px; font-weight: 800; font-size: 15px; color: #04121f; background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.25) inset; white-space: nowrap; }
+    html body .fab-comida:active { transform: translateX(-50%) scale(0.96); }
+    html body .fab-comida[aria-expanded="true"] { background: rgba(30, 41, 59, 0.92); color: #e2e8f0; }
+    html body .fab-comida[aria-expanded="true"]::before { content: '✕ Cerrar'; }
+    html body .fab-comida[aria-expanded="true"] { font-size: 0; }
+    html body .fab-comida[aria-expanded="true"]::before { font-size: 15px; }
+    html body #seccion-nutri { padding-bottom: 4.4rem; }
+    html body[data-pestana]:not([data-pestana="nutri"]) .fab-comida { display: none; }
+    /* Inicio limpio: Escanear y Filtrar aparecen al pulsar «+ Añadir comida» */
+    html body #seccion-nutri.nutri-minima:not(.anadiendo) #cajitas-nutri-arriba > details:first-child:not([open]) { display: none; }
+    html body #seccion-nutri.nutri-minima:not(.anadiendo) #cajitas-nutri-arriba:not(:has(> details[open])) { display: none; }
+    html body #seccion-nutri.nutri-minima:not(.anadiendo) #bloque-anadir { display: none !important; }
+    html body #seccion-nutri.nutri-minima #cajitas-nutri-arriba > details:first-child > summary.caja-boton { display: none; }
+    html body #seccion-nutri.nutri-minima #cajitas-nutri-arriba > details:first-child[open] { border: 0; background: transparent; padding: 0; }
+    html body #seccion-nutri:not(.nutri-minima) #hero-kcal { display: none; }
+    html body #cajitas-nutri-arriba.mostrar-todo > details:nth-child(6):not([open]) { grid-column: 1 / -1; }
+    /* Peso y Ajustes */
+    html body #cajitas-peso, html body #cajitas-ajustes { display: grid; }
+    html body #seccion-ajustes #cajitas-copia { margin-top: 0; }
+    html body .stat-tarjeta { background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 1rem; padding: 0.6rem 0.65rem; min-width: 0; }
+    html body .stat-tarjeta p { font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #94a3b8; line-height: 1.2; min-height: 2.3em; }
+    html body .stat-tarjeta b { display: block; font-size: 1.7rem; font-weight: 800; color: #f8fafc; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    html body .stat-tarjeta b span { font-size: 1.1rem; }
+    html body #desplegables-entreno.mostrar-todo > details.caja-mas:not([open]) { grid-column: span 3; }
+    html body #desplegables-entreno.mostrar-todo > details.caja-mas > summary.caja-boton { flex-direction: column; min-height: 56px; }
     html body details.caja-mas .caja-icono { font-size: 22px; line-height: 1; opacity: .8; }
   </style>
 </head>
@@ -699,8 +751,11 @@
   <!-- PESTAÑAS: separan Nutrición (macros, agua, alimentos) y Entreno (pesas, calistenia, lastrada).
        Se quedan fijas arriba al bajar, para cambiar de zona de un toque. -->
   <nav id="barra-pestanas" class="sticky top-0 z-40 -mx-3 sm:-mx-4 px-3 sm:px-4 py-1 mb-1.5 bg-slate-950/95 backdrop-blur grid grid-cols-2 gap-1.5">
-    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="py-1.5 rounded-xl text-sm font-semibold">🍎 Nutrición</button>
-    <button id="tab-entreno" onclick="mostrarPestana('entreno')" class="py-1.5 rounded-xl text-sm font-semibold">🏋️ Entreno</button>
+    <!-- MEJORADO v84: barra de pestañas ABAJO (Inicio, Entreno, Peso, Ajustes) -->
+    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏠</span><span>Inicio</span></button>
+    <button id="tab-entreno" onclick="mostrarPestana('entreno')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏋️</span><span>Entreno</span></button>
+    <button id="tab-peso" onclick="mostrarPestana('peso')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
+    <button id="tab-ajustes" onclick="mostrarPestana('ajustes')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚙️</span><span>Ajustes</span><i id="tab-ajustes-punto" class="tab-punto hidden" aria-label="Copia de seguridad pendiente"></i></button>
   </nav>
   <!-- MOVIDO v68: fuera de <main> para que el desenfoque de las tarjetas no lo desplace ni lo corte al hacer scroll -->
   <!-- NUEVO: mensaje de ánimo. Flota justo bajo las pestañas para que lo veas aunque hayas bajado
@@ -723,6 +778,18 @@
          3) Foto de la TABLA NUTRICIONAL impresa -> apoyo para revisar/rellenar. -->
 
 
+    <!-- NUEVO v84: RESUMEN GRANDE. Lo que te queda hoy y tus 3 macros de un vistazo -->
+    <div id="hero-kcal" class="hero-kcal">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="hero-etiqueta" class="text-[12px] font-semibold text-slate-400">Te quedan</p>
+          <p class="leading-none whitespace-nowrap"><span id="hero-num" class="hero-num">0</span> <span class="text-base font-bold text-slate-300">kcal</span></p>
+          <p id="hero-sub" class="text-[11.5px] text-slate-400 pt-1.5"></p>
+        </div>
+        <div id="hero-anillo" class="shrink-0" aria-hidden="true"></div>
+      </div>
+      <div id="hero-macros" class="grid grid-cols-3 gap-3 pt-3"></div>
+    </div>
     <!-- MOVIDO v81: lo primero que ves son tus diales y el agua -->
     <!-- NUEVO: BLOQUE DE MACROS: barras + «Quedan…» juntas en una caja oscura firme -->
     <div id="bloque-macros" class="bloque-oscuro space-y-1.5">
@@ -835,34 +902,6 @@
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🍽️</span><span class="caja-texto">¿Qué como?</span><span class="caja-dato" id="que-como-resumen"></span></summary>
       <div id="que-como-ahora" class="space-y-1 pt-1 pb-0.5"></div>
     </details>
-    <details data-oculta="1" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎯</span><span class="caja-texto">Objetivos</span><span class="caja-dato">kcal y macros</span></summary>
-      <div class="space-y-1.5 pt-2">
-        <div class="grid grid-cols-4 gap-2">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-0.5">Kcal</label>
-            <input id="obj-kcal" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-0.5">Prot. (g)</label>
-            <input id="obj-p" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-0.5">Carbos (g)</label>
-            <input id="obj-c" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-0.5">Grasas (g)</label>
-            <input id="obj-f" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
-          </div>
-        </div>
-        <p id="aviso-objetivos" class="text-[11px] text-slate-400 empty:hidden"></p>
-        <div class="flex gap-2">
-          <button onclick="restablecerObjetivos()" class="flex-1 bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm">Restablecer</button>
-          <button onclick="guardarObjetivos()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-1.5 rounded-xl text-sm">Guardar objetivos</button>
-        </div>
-      </div>
-    </details>
     <!-- NUEVO: MI SEMANA: medias de 7 días, constancia de proteína, kcal y agua -->
     <details id="resumen-semana" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📊</span><span class="caja-texto">Mi semana</span><span class="caja-dato" id="resumen-semana-titulo">7 días</span></summary>
@@ -925,17 +964,6 @@
       </div>
     </details>
     <!-- NUEVO: cajita META DE AGUA (el 🎯 del medidor también la abre) -->
-    <details data-oculta="1" id="desplegable-meta-agua" ontoggle="if (this.open) { try { document.getElementById('agua-meta-input').value = metaAgua(); } catch (e) {} }">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💧</span><span class="caja-texto">Meta agua</span><span class="caja-dato" id="meta-agua-resumen">2000 ml</span></summary>
-        <div id="agua-meta-caja" class="pt-1.5">
-        <div class="flex gap-2">
-          <input id="agua-meta-input" type="number" min="250" max="10000" step="50" placeholder="Meta en ml (ej. 2000)"
-            onkeydown="if (event.key === 'Enter') guardarMetaAgua()"
-            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
-          <button onclick="guardarMetaAgua()" class="shrink-0 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg text-xs">Guardar</button>
-        </div>
-      </div>
-    </details>
     <!-- NUEVO: cajita REPETIR AYER (copia las comidas del día anterior) -->
     <details data-oculta="1" id="desplegable-repetir">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">↻</span><span class="caja-texto">Repetir ayer</span><span class="caja-dato" id="repetir-resumen">comidas</span></summary>
@@ -976,9 +1004,11 @@
 
     <!-- NUEVO: BLOQUE COMIDAS DEL DÍA -->
     <div id="bloque-comidas" class="bloque-oscuro">
+      <p class="text-[11px] font-semibold text-slate-400 pb-1.5">🍽️ Alimentos registrados</p>
       <ul id="lista-comidas" class="space-y-1.5 text-xs text-slate-300"></ul>
     </div>
     <!-- NUEVO v83: un solo «⋯ Más» para ver lo escondido (diales, ideas, semana, combos…). No se borra nada. -->
+    <!-- NUEVO v84: botón flotante para añadir comida (abre escáner, cámara y buscador) -->
     <button id="btn-mas-nutri" onclick="alternarNutriCompleta()" aria-expanded="false" class="mas-nutri mini w-full h-8 rounded-xl text-[11px] font-semibold">⋯ Más · macros, ideas y cajitas</button>
 
   </section>
@@ -1130,7 +1160,7 @@
       <div id="radar-constancia" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5"></div>
     </details>
     <!-- NUEVO: bloques secundarios recogidos en desplegables (cerrados por defecto) -->
-    <details data-oculta="1" id="desplegable-sensacion" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details id="desplegable-sensacion" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" id="sensacion-icono" aria-hidden="true">🙂</span><span class="caja-texto">Hoy</span><span class="caja-dato" id="sensacion-resumen">¿cómo estás?</span></summary>
     <!-- NUEVO: SENSACIÓN DEL DÍA. Ajusta la sugerencia de hoy sin culpa (se guarda por fecha). -->
     <div id="sensacion-dia" class="space-y-1 pt-1 pb-0.5">
@@ -1146,131 +1176,12 @@
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">ℹ️</span><span class="caja-texto">Rango</span><span class="caja-dato">progresión</span></summary>
     <p id="info-modalidad" class="text-[11px] text-slate-400 pt-1 pb-0.5"></p>
     </details>
-    <details data-oculta="1" id="desplegable-ajustes" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">👤</span><span class="caja-texto">Perfil</span><span class="caja-dato" id="ajustes-resumen">nombre · voz</span></summary>
-    <!-- NUEVO: tu nombre (para los mensajes de ánimo). Se guarda en este móvil. -->
-    <div class="flex items-center gap-1.5 pt-1 pb-0.5">
-      <label for="nombre-usuario" class="text-xs text-slate-500 shrink-0">👤</label>
-      <input id="nombre-usuario" type="text" maxlength="20" autocomplete="given-name" placeholder="Tu nombre (para darte ánimos)"
-        onchange="guardarNombre()" onkeydown="if (event.key === 'Enter') this.blur()"
-        class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
-      <!-- NUEVO: voz para los ánimos (activada por defecto; un toque la apaga) -->
-      <button id="btn-voz" onclick="alternarVoz()" title="Leer los ánimos en voz alta (🔊 activada / 🔇 desactivada)" aria-pressed="true"
-        class="shrink-0 bg-slate-800 border border-slate-700 hover:bg-slate-700 px-2.5 py-1 rounded-xl text-xs whitespace-nowrap">🔊 Voz</button>
-    </div>
-    <!-- NUEVO v76: RECORDATORIOS (comer, agua y entrenar) -->
-    <div id="recordatorios" class="rec-caja space-y-1 text-[11px]">
-      <div class="flex items-center justify-between gap-2">
-        <b class="text-slate-100">⏰ Recordatorios</b>
-        <button id="rec-activar" onclick="alternarRecordatorios()" aria-pressed="false" class="mini h-7 px-3 rounded-full text-[11px] font-semibold">Apagados</button>
-      </div>
-      <label class="flex items-center gap-1.5"><input id="rec-comer" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🍽️ Comer</label>
-      <div class="grid grid-cols-3 gap-1">
-        <input id="rec-comer-1" type="time" value="09:00" onchange="guardarRecordatorios()" class="rec-hora" />
-        <input id="rec-comer-2" type="time" value="14:00" onchange="guardarRecordatorios()" class="rec-hora" />
-        <input id="rec-comer-3" type="time" value="21:00" onchange="guardarRecordatorios()" class="rec-hora" />
-      </div>
-      <div class="flex items-center gap-1.5">
-        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-agua" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 💧 Agua cada</label>
-        <select id="rec-agua-cada" onchange="guardarRecordatorios()" class="rec-hora w-auto">
-          <option value="60">1 h</option><option value="90">1 h 30</option><option value="120" selected>2 h</option><option value="180">3 h</option>
-        </select>
-        <span class="text-slate-500 whitespace-nowrap">9–21 h</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-entreno" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🏋️ Entrenar a las</label>
-        <input id="rec-entreno-hora" type="time" value="19:00" onchange="guardarRecordatorios()" class="rec-hora w-[5.5rem]" />
-      </div>
-      <div id="rec-dias" class="grid grid-cols-7 gap-1"></div>
-      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-        <button onclick="probarRecordatorio()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">🔔 Probar aviso</button>
-        <button onclick="recordatoriosAlCalendario()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">📅 Al calendario</button>
-      </div>
-      <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
-    </div>
-    <!-- NUEVO v80: MODO SIN CONEXIÓN. Descarga ya las librerías para que todo funcione sin internet. -->
-    <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
-      <span id="offline-estado" class="min-w-0 flex-1 text-slate-400 leading-tight">📴 Sin conexión: comprobando…</span>
-      <button id="offline-boton" onclick="prepararSinConexion()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">📥 Preparar</button>
-    </div>
-    </details>
     <!-- NUEVO: COMBUSTIBLE Y RENDIMIENTO: agua, kcal y proteína del día + tu patrón personal -->
     <details data-oculta="1" id="desplegable-combustible" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">⛽</span><span class="caja-texto">Energía</span><span class="caja-dato" id="combustible-resumen">agua · kcal</span></summary>
       <div id="combustible-rendimiento" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5" aria-live="polite"></div>
     </details>
     <!-- NUEVO: RÉCORDS PERSONALES: tus mejores marcas por ejercicio (se celebran al batirlas) -->
-    <details id="records-personales" ontoggle="if (this.open) pintarEvolucion()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📈</span><span class="caja-texto">Progreso</span><span class="caja-dato" id="records-titulo">tus marcas</span></summary>
-      <!-- NUEVO v73: GRÁFICAS DE EVOLUCIÓN (peso corporal, fuerza por ejercicio y medidas) -->
-      <div id="evolucion" class="pt-1.5 space-y-1.5">
-        <div id="evo-tipo" class="grid grid-cols-4 gap-1" role="tablist">
-            <button data-evo="peso" onclick="elegirEvolucion('peso')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">⚖️ Peso</button>
-            <button data-evo="fuerza" onclick="elegirEvolucion('fuerza')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">💪 Fuerza</button>
-            <button data-evo="medidas" onclick="elegirEvolucion('medidas')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📏 Medidas</button>
-            <button data-evo="fotos" onclick="elegirEvolucion('fotos')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📸 Fotos</button>
-        </div>
-        <!-- Controles según el tipo (solo se ve el que toca) -->
-        <div id="evo-ctrl-peso" class="flex gap-1.5">
-          <input id="evo-peso-input" type="number" inputmode="decimal" step="0.1" placeholder="Tu peso hoy (kg)"
-            onkeydown="if (event.key === 'Enter') guardarPesoCorporal()"
-            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
-          <button onclick="guardarPesoCorporal()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
-        </div>
-        <div id="evo-ctrl-fuerza" class="hidden">
-          <select id="evo-ejercicio" onchange="pintarEvolucion()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1 text-xs"></select>
-        </div>
-        <div id="evo-ctrl-medidas" class="hidden flex gap-1.5">
-          <select id="evo-medida" onchange="pintarEvolucion()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-xl px-1.5 py-1 text-xs">
-            <option value="cintura">Cintura</option>
-            <option value="pecho">Pecho</option>
-            <option value="brazo">Brazo</option>
-            <option value="muslo">Muslo</option>
-            <option value="cadera">Cadera</option>
-          </select>
-          <input id="evo-medida-input" type="number" inputmode="decimal" step="0.1" placeholder="cm hoy"
-            onkeydown="if (event.key === 'Enter') guardarMedida()"
-            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
-          <button onclick="guardarMedida()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
-        </div>
-        <!-- NUEVO v77: FOTOS DE PROGRESO. Se guardan SOLO en este móvil (IndexedDB), comprimidas.
-             No van a la galería ni a ningún servidor. -->
-        <div id="evo-fotos" class="hidden space-y-1.5">
-          <div class="flex gap-1.5">
-            <select id="foto-pose" onchange="fotoSel = []; pintarFotos()" aria-label="Pose" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
-              <option value="frente">Frente</option>
-              <option value="perfil">Perfil</option>
-              <option value="espalda">Espalda</option>
-              <option value="todas">Todas</option>
-            </select>
-            <label class="boton-foto flex-1 h-8 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center whitespace-nowrap">
-              📷 Añadir foto de hoy
-              <input id="progreso-foto-input" type="file" accept="image/*" class="hidden" onchange="anadirFotoProgreso(this)" />
-            </label>
-          </div>
-          <div id="foto-comparar"></div>
-          <div id="foto-info" class="text-[11px] leading-tight text-slate-300 flex items-center justify-between gap-2 empty:hidden"></div>
-          <div id="foto-tira" class="foto-tira"></div>
-          <p id="foto-aviso" class="text-[11px] text-slate-400 leading-tight empty:hidden"></p>
-          <div class="flex gap-1.5">
-            <button onclick="compartirFotos()" class="mini flex-1 h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">💾 Copia de las fotos</button>
-            <button id="foto-borrar" onclick="borrarFotoProgreso()" disabled class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap disabled:opacity-40">🗑 Borrar</button>
-          </div>
-        </div>
-        <div id="evo-grafica" class="relative evo-grafica"></div>
-        <div id="evo-pie" class="flex items-center gap-1.5">
-          <p id="evo-resumen" class="flex-1 min-w-0 text-[11px] text-slate-300 leading-tight"></p>
-          <select id="evo-periodo" onchange="pintarEvolucion()" aria-label="Periodo" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-7 text-[11px]">
-            <option value="28">4 sem</option>
-            <option value="90" selected>3 meses</option>
-            <option value="365">1 año</option>
-            <option value="0">Todo</option>
-          </select>
-        </div>
-      </div>
-      <p class="text-[10.5px] text-slate-500 pt-1.5">🏆 Tus récords</p>
-      <ul id="lista-records" class="space-y-0.5 pt-1 text-[11px]"></ul>
-    </details>
 
 
     <!-- NUEVO: IA DE POSTURA Y REPETICIONES (opcional). No carga cámara ni IA hasta que lo abres.
@@ -1395,35 +1306,230 @@
     </details>
     </div>
   </section>
+
+  <!-- NUEVO v84: PESTAÑA PESO. Tu peso, tu meta y la gráfica (el panel de Progreso vive aquí) -->
+  <section id="seccion-peso" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-2">
+    <div id="peso-hero" class="hero-kcal space-y-2">
+      <div class="flex items-end justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[12px] font-semibold text-slate-400">Peso actual</p>
+          <p class="leading-none whitespace-nowrap"><span id="peso-actual" class="hero-num">—</span> <span class="text-base font-bold text-slate-300">kg</span></p>
+        </div>
+        <div class="text-right min-w-0">
+          <p class="text-[12px] font-semibold text-slate-400">🎯 Meta</p>
+          <button id="peso-meta-boton" onclick="editarMetaPeso()" class="text-xl font-bold text-violet-300 whitespace-nowrap">Poner</button>
+        </div>
+      </div>
+      <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="peso-barra" class="h-full rounded-full peso-barra" style="width:0%"></div></div>
+      <p id="peso-texto" class="text-[11.5px] text-slate-400 leading-snug"></p>
+      <div id="peso-meta-fila" class="hidden flex gap-1.5">
+        <input id="peso-meta-input" type="number" inputmode="decimal" step="0.1" placeholder="Tu peso objetivo (kg)" onkeydown="if (event.key === 'Enter') guardarMetaPeso()"
+          class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+        <button onclick="guardarMetaPeso()" class="shrink-0 bg-violet-400 hover:bg-violet-300 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">✓</button>
+      </div>
+      <div class="flex gap-1.5">
+        <input id="peso-hoy-input" type="number" inputmode="decimal" step="0.1" placeholder="Apunta tu peso de hoy (kg)" onkeydown="if (event.key === 'Enter') guardarPesoHoy()"
+          class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm" />
+        <button onclick="guardarPesoHoy()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1.5 rounded-xl text-sm">Guardar</button>
+      </div>
+    </div>
+    <div id="cajitas-peso" class="cajitas">
+    <details id="records-personales" open data-fijo="1" ontoggle="if (this.open && typeof pintarEvolucion === 'function') pintarEvolucion()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📈</span><span class="caja-texto">Progreso</span><span class="caja-dato" id="records-titulo">tus marcas</span></summary>
+      <!-- NUEVO v73: GRÁFICAS DE EVOLUCIÓN (peso corporal, fuerza por ejercicio y medidas) -->
+      <div id="evolucion" class="pt-1.5 space-y-1.5">
+        <div id="evo-tipo" class="grid grid-cols-4 gap-1" role="tablist">
+            <button data-evo="peso" onclick="elegirEvolucion('peso')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">⚖️ Peso</button>
+            <button data-evo="fuerza" onclick="elegirEvolucion('fuerza')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">💪 Fuerza</button>
+            <button data-evo="medidas" onclick="elegirEvolucion('medidas')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📏 Medidas</button>
+            <button data-evo="fotos" onclick="elegirEvolucion('fotos')" class="mini h-8 rounded-lg text-[11px] whitespace-nowrap">📸 Fotos</button>
+        </div>
+        <!-- Controles según el tipo (solo se ve el que toca) -->
+        <div id="evo-ctrl-peso" class="flex gap-1.5">
+          <input id="evo-peso-input" type="number" inputmode="decimal" step="0.1" placeholder="Tu peso hoy (kg)"
+            onkeydown="if (event.key === 'Enter') guardarPesoCorporal()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarPesoCorporal()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
+        </div>
+        <div id="evo-ctrl-fuerza" class="hidden">
+          <select id="evo-ejercicio" onchange="pintarEvolucion()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1 text-xs"></select>
+        </div>
+        <div id="evo-ctrl-medidas" class="hidden flex gap-1.5">
+          <select id="evo-medida" onchange="pintarEvolucion()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-xl px-1.5 py-1 text-xs">
+            <option value="cintura">Cintura</option>
+            <option value="pecho">Pecho</option>
+            <option value="brazo">Brazo</option>
+            <option value="muslo">Muslo</option>
+            <option value="cadera">Cadera</option>
+          </select>
+          <input id="evo-medida-input" type="number" inputmode="decimal" step="0.1" placeholder="cm hoy"
+            onkeydown="if (event.key === 'Enter') guardarMedida()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+          <button onclick="guardarMedida()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">Guardar</button>
+        </div>
+        <!-- NUEVO v77: FOTOS DE PROGRESO. Se guardan SOLO en este móvil (IndexedDB), comprimidas.
+             No van a la galería ni a ningún servidor. -->
+        <div id="evo-fotos" class="hidden space-y-1.5">
+          <div class="flex gap-1.5">
+            <select id="foto-pose" onchange="fotoSel = []; pintarFotos()" aria-label="Pose" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
+              <option value="frente">Frente</option>
+              <option value="perfil">Perfil</option>
+              <option value="espalda">Espalda</option>
+              <option value="todas">Todas</option>
+            </select>
+            <label class="boton-foto flex-1 h-8 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center whitespace-nowrap">
+              📷 Añadir foto de hoy
+              <input id="progreso-foto-input" type="file" accept="image/*" class="hidden" onchange="anadirFotoProgreso(this)" />
+            </label>
+          </div>
+          <div id="foto-comparar"></div>
+          <div id="foto-info" class="text-[11px] leading-tight text-slate-300 flex items-center justify-between gap-2 empty:hidden"></div>
+          <div id="foto-tira" class="foto-tira"></div>
+          <p id="foto-aviso" class="text-[11px] text-slate-400 leading-tight empty:hidden"></p>
+          <div class="flex gap-1.5">
+            <button onclick="compartirFotos()" class="mini flex-1 h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">💾 Copia de las fotos</button>
+            <button id="foto-borrar" onclick="borrarFotoProgreso()" disabled class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap disabled:opacity-40">🗑 Borrar</button>
+          </div>
+        </div>
+        <div id="evo-grafica" class="relative evo-grafica"></div>
+        <div id="evo-pie" class="flex items-center gap-1.5">
+          <p id="evo-resumen" class="flex-1 min-w-0 text-[11px] text-slate-300 leading-tight"></p>
+          <select id="evo-periodo" onchange="pintarEvolucion()" aria-label="Periodo" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-7 text-[11px]">
+            <option value="28">4 sem</option>
+            <option value="90" selected>3 meses</option>
+            <option value="365">1 año</option>
+            <option value="0">Todo</option>
+          </select>
+        </div>
+      </div>
+      <p class="text-[10.5px] text-slate-500 pt-1.5">🏆 Tus récords</p>
+      <ul id="lista-records" class="space-y-0.5 pt-1 text-[11px]"></ul>
+    </details>
+    </div>
+  </section>
+
+  <!-- NUEVO v84: PESTAÑA AJUSTES. Tu racha, tus objetivos, perfil/recordatorios y la copia de seguridad -->
+  <section id="seccion-ajustes" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-2">
+    <div id="ajustes-stats" class="grid grid-cols-3 gap-1.5"></div>
+    <div id="cajitas-ajustes" class="cajitas">
+    <details id="desplegable-ajustes" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">👤</span><span class="caja-texto">Perfil</span><span class="caja-dato" id="ajustes-resumen">nombre · voz</span></summary>
+    <!-- NUEVO: tu nombre (para los mensajes de ánimo). Se guarda en este móvil. -->
+    <div class="flex items-center gap-1.5 pt-1 pb-0.5">
+      <label for="nombre-usuario" class="text-xs text-slate-500 shrink-0">👤</label>
+      <input id="nombre-usuario" type="text" maxlength="20" autocomplete="given-name" placeholder="Tu nombre (para darte ánimos)"
+        onchange="guardarNombre()" onkeydown="if (event.key === 'Enter') this.blur()"
+        class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+      <!-- NUEVO: voz para los ánimos (activada por defecto; un toque la apaga) -->
+      <button id="btn-voz" onclick="alternarVoz()" title="Leer los ánimos en voz alta (🔊 activada / 🔇 desactivada)" aria-pressed="true"
+        class="shrink-0 bg-slate-800 border border-slate-700 hover:bg-slate-700 px-2.5 py-1 rounded-xl text-xs whitespace-nowrap">🔊 Voz</button>
+    </div>
+    <!-- NUEVO v76: RECORDATORIOS (comer, agua y entrenar) -->
+    <div id="recordatorios" class="rec-caja space-y-1 text-[11px]">
+      <div class="flex items-center justify-between gap-2">
+        <b class="text-slate-100">⏰ Recordatorios</b>
+        <button id="rec-activar" onclick="alternarRecordatorios()" aria-pressed="false" class="mini h-7 px-3 rounded-full text-[11px] font-semibold">Apagados</button>
+      </div>
+      <label class="flex items-center gap-1.5"><input id="rec-comer" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🍽️ Comer</label>
+      <div class="grid grid-cols-3 gap-1">
+        <input id="rec-comer-1" type="time" value="09:00" onchange="guardarRecordatorios()" class="rec-hora" />
+        <input id="rec-comer-2" type="time" value="14:00" onchange="guardarRecordatorios()" class="rec-hora" />
+        <input id="rec-comer-3" type="time" value="21:00" onchange="guardarRecordatorios()" class="rec-hora" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-agua" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 💧 Agua cada</label>
+        <select id="rec-agua-cada" onchange="guardarRecordatorios()" class="rec-hora w-auto">
+          <option value="60">1 h</option><option value="90">1 h 30</option><option value="120" selected>2 h</option><option value="180">3 h</option>
+        </select>
+        <span class="text-slate-500 whitespace-nowrap">9–21 h</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="flex items-center gap-1.5 flex-1 min-w-0"><input id="rec-entreno" type="checkbox" onchange="guardarRecordatorios()" class="rec-check" /> 🏋️ Entrenar a las</label>
+        <input id="rec-entreno-hora" type="time" value="19:00" onchange="guardarRecordatorios()" class="rec-hora w-[5.5rem]" />
+      </div>
+      <div id="rec-dias" class="grid grid-cols-7 gap-1"></div>
+      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+        <button onclick="probarRecordatorio()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">🔔 Probar aviso</button>
+        <button onclick="recordatoriosAlCalendario()" class="mini h-8 bg-slate-800 border border-slate-700 rounded-lg text-[11px]">📅 Al calendario</button>
+      </div>
+      <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
+    </div>
+    <!-- NUEVO v80: MODO SIN CONEXIÓN. Descarga ya las librerías para que todo funcione sin internet. -->
+    <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
+      <span id="offline-estado" class="min-w-0 flex-1 text-slate-400 leading-tight">📴 Sin conexión: comprobando…</span>
+      <button id="offline-boton" onclick="prepararSinConexion()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">📥 Preparar</button>
+    </div>
+    </details>
+    <details id="desplegable-objetivos" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎯</span><span class="caja-texto">Objetivos</span><span class="caja-dato">kcal y macros</span></summary>
+      <div class="space-y-1.5 pt-2">
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-0.5">Kcal</label>
+            <input id="obj-kcal" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-0.5">Prot. (g)</label>
+            <input id="obj-p" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-0.5">Carbos (g)</label>
+            <input id="obj-c" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-0.5">Grasas (g)</label>
+            <input id="obj-f" type="number" min="1" step="any" class="min-w-0 w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm" />
+          </div>
+        </div>
+        <p id="aviso-objetivos" class="text-[11px] text-slate-400 empty:hidden"></p>
+        <div class="flex gap-2">
+          <button onclick="restablecerObjetivos()" class="flex-1 bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm">Restablecer</button>
+          <button onclick="guardarObjetivos()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-1.5 rounded-xl text-sm">Guardar objetivos</button>
+        </div>
+      </div>
+    </details>
+    <details id="desplegable-meta-agua" ontoggle="if (this.open) { try { document.getElementById('agua-meta-input').value = metaAgua(); } catch (e) {} }">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💧</span><span class="caja-texto">Meta agua</span><span class="caja-dato" id="meta-agua-resumen">2000 ml</span></summary>
+        <div id="agua-meta-caja" class="pt-1.5">
+        <div class="flex gap-2">
+          <input id="agua-meta-input" type="number" min="250" max="10000" step="50" placeholder="Meta en ml (ej. 2000)"
+            onkeydown="if (event.key === 'Enter') guardarMetaAgua()"
+            class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm" />
+          <button onclick="guardarMetaAgua()" class="shrink-0 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg text-xs">Guardar</button>
+        </div>
+      </div>
+    </details>
+    </div>
+<!-- NUEVO: COPIA DE SEGURIDAD. Tus datos viven en este navegador; con esto
+         puedes pasarlos a otro móvil, a la app instalada o guardarlos por si acaso. -->
+    <div id="cajitas-copia" class="cajitas mt-2">
+    <details id="desplegable-copia">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💾</span><span class="caja-texto">Copia de seguridad</span><span id="titulo-copia" class="caja-dato">exportar · importar</span></summary>
+      <div class="space-y-2 pt-1.5">
+      <!-- NUEVO v75: PASAR A OTRO MÓVIL. Envía tu copia con la hoja de compartir del móvil
+           (WhatsApp a ti mismo, Drive, correo, Bluetooth…). Con contraseña, va cifrada. -->
+      <button onclick="compartirCopia()" class="boton-pasar w-full py-1.5 rounded-xl text-sm font-semibold">📲 Pasar a otro móvil / guardar en la nube</button>
+      <input id="clave-copia" type="password" autocomplete="new-password" maxlength="64" placeholder="🔒 Contraseña opcional (cifra la copia)"
+        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportarDatos()" class="bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm">⬇ Exportar</button>
+        <label class="boton text-center bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm cursor-pointer">
+          ⬆ Importar
+          <input type="file" accept="application/json,.json" class="hidden" onchange="importarDatos(this)" />
+        </label>
+      </div>
+      <p id="aviso-copia" class="text-[11px] text-slate-400 empty:hidden"></p>
+      <!-- NUEVO: respaldo automático interno (se guarda solo al cambiar tus datos) -->
+      <div class="flex items-center justify-between gap-2">
+        <p id="info-autorespaldo" class="text-[11px] text-slate-500 min-w-0"></p>
+        <button onclick="restaurarAutoRespaldo()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">↺ Restaurar</button>
+      </div>
+      </div>
+    </details>
+    </div>
+  </section>
   </main>
 
-  <!-- NUEVO: COPIA DE SEGURIDAD. Tus datos viven en este navegador; con esto
-       puedes pasarlos a otro móvil, a la app instalada o guardarlos por si acaso. -->
-  <div id="cajitas-copia" class="cajitas mt-2">
-  <details id="desplegable-copia">
-    <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💾</span><span class="caja-texto">Copia de seguridad</span><span id="titulo-copia" class="caja-dato">exportar · importar</span></summary>
-    <div class="space-y-2 pt-1.5">
-    <!-- NUEVO v75: PASAR A OTRO MÓVIL. Envía tu copia con la hoja de compartir del móvil
-         (WhatsApp a ti mismo, Drive, correo, Bluetooth…). Con contraseña, va cifrada. -->
-    <button onclick="compartirCopia()" class="boton-pasar w-full py-1.5 rounded-xl text-sm font-semibold">📲 Pasar a otro móvil / guardar en la nube</button>
-    <input id="clave-copia" type="password" autocomplete="new-password" maxlength="64" placeholder="🔒 Contraseña opcional (cifra la copia)"
-      class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="exportarDatos()" class="bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm">⬇ Exportar</button>
-      <label class="boton text-center bg-slate-800 border border-slate-700 hover:bg-slate-700 py-1.5 rounded-xl text-sm cursor-pointer">
-        ⬆ Importar
-        <input type="file" accept="application/json,.json" class="hidden" onchange="importarDatos(this)" />
-      </label>
-    </div>
-    <p id="aviso-copia" class="text-[11px] text-slate-400 empty:hidden"></p>
-    <!-- NUEVO: respaldo automático interno (se guarda solo al cambiar tus datos) -->
-    <div class="flex items-center justify-between gap-2">
-      <p id="info-autorespaldo" class="text-[11px] text-slate-500 min-w-0"></p>
-      <button onclick="restaurarAutoRespaldo()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">↺ Restaurar</button>
-    </div>
-    </div>
-  </details>
-  </div>
 
   <!-- NUEVO: ventanita para confirmar antes de borrar -->
   <div id="dialogo" class="hidden fixed inset-0 bg-black/60 items-center justify-center p-6 z-50">
@@ -3782,6 +3888,7 @@
 
       document.getElementById('gramos-input').value = '';
       try { document.getElementById('bloque-anadir').classList.remove('con-alimento'); } catch (e) { /* nada */ }   // NUEVO v83
+      try { cerrarAnadirComida(); } catch (e) { /* nada */ }   // NUEVO v84
       saveState();
       render();
     }
@@ -4086,6 +4193,8 @@
         `Macros (${esHoy ? 'hoy' : fechaBonita(fecha)})`;
       document.getElementById('resumen-kcal').textContent = `${Math.round(totals.kcal)} / ${TARGETS.kcal} kcal`;
       try { document.getElementById('btn-hoy').classList.toggle('es-hoy', fechaSeleccionada() === hoy()); } catch (e) { /* nada */ }   // NUEVO v81
+      try { pintarHero(totals); } catch (e) { /* nada */ }   // NUEVO v84
+      try { if (!document.getElementById('seccion-peso').classList.contains('hidden')) pintarPeso(); if (!document.getElementById('seccion-ajustes').classList.contains('hidden')) pintarAjustesStats(); } catch (e) { /* nada */ }
       document.getElementById('barras-macros').innerHTML =
         barra('Calorías', Math.round(totals.kcal), TARGETS.kcal, 'kcal', 'bg-sky-400') +
         barra('Proteínas', totals.p, TARGETS.p, 'g', 'bg-rose-400') +
@@ -4819,11 +4928,122 @@
       return ` · ➡ Ahora: ${sig}`;
     }
 
+    // ---------- NUEVO v84: INICIO, PESO Y AJUSTES ----------
+    const r1 = v => (Math.round(v * 10) / 10).toLocaleString('es-ES');
+    function pintarHero(t) {
+      const num = document.getElementById('hero-num');
+      if (!num) return;
+      const quedan = Math.round(TARGETS.kcal - t.kcal);
+      const pasado = quedan < 0;
+      document.getElementById('hero-etiqueta').textContent = pasado ? 'Te has pasado' : (fechaSeleccionada() === hoy() ? 'Te quedan' : `Quedaban (${fechaBonita(fechaSeleccionada())})`);
+      num.textContent = Math.abs(quedan).toLocaleString('es-ES');
+      num.classList.toggle('hero-pasado', pasado);
+      document.getElementById('hero-sub').textContent = `Objetivo ${TARGETS.kcal.toLocaleString('es-ES')} · comido ${Math.round(t.kcal).toLocaleString('es-ES')} kcal`;
+      // Anillo de progreso
+      const pct = Math.max(0, Math.min(1, t.kcal / TARGETS.kcal)), R = 26, L = 2 * Math.PI * R;
+      document.getElementById('hero-anillo').innerHTML = `<svg width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="${R}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
+        <circle cx="34" cy="34" r="${R}" fill="none" stroke="${pasado ? '#fbbf24' : '#38bdf8'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(L * pct).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 34 34)"/>
+        <text x="34" y="38.5" text-anchor="middle" font-size="13" font-weight="700" fill="#e2e8f0">${Math.round(t.kcal / TARGETS.kcal * 100)}%</text></svg>`;
+      const macros = [['Proteína', t.p, TARGETS.p, '#fb7185'], ['Carbos', t.c, TARGETS.c, '#fbbf24'], ['Grasa', t.f, TARGETS.f, '#a78bfa']];
+      document.getElementById('hero-macros').innerHTML = macros.map(([n, v, o, c]) =>
+        `<div class="min-w-0"><p class="text-[11px] text-slate-400 font-semibold truncate">${n}</p>
+          <div class="h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${Math.min(100, v / o * 100).toFixed(0)}%;background:${c}"></div></div>
+          <p class="text-[12.5px] whitespace-nowrap"><b class="text-slate-100">${r1(v)}</b><span class="text-slate-500"> / ${o} g</span></p></div>`).join('');
+    }
+    function abrirAnadirComida() {
+      try {
+        const sec = document.getElementById('seccion-nutri');
+        if (sec.classList.contains('anadiendo')) { cerrarAnadirComida(); return; }
+        sec.classList.add('anadiendo');
+        document.getElementById('fab-comida').setAttribute('aria-expanded', 'true');
+        const d = document.getElementById('desplegable-escaner');
+        d.open = true;
+        setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+        if (navigator.vibrate) navigator.vibrate(12);
+      } catch (e) { /* nada */ }
+    }
+    function cerrarAnadirComida() {
+      const sec = document.getElementById('seccion-nutri');
+      sec.classList.remove('anadiendo');
+      document.getElementById('fab-comida').setAttribute('aria-expanded', 'false');
+      try { if (typeof lectorCodigo !== 'undefined' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo(); } catch (e) { /* nada */ }
+      try { if (fresco.corriendo) cerrarCamaraFresco(); } catch (e) { /* nada */ }
+      document.getElementById('desplegable-escaner').open = false;
+    }
+    // Peso: 'ft4_bodyweight' (ya existía) y la meta en 'ft4_weightGoal'
+    function metaPeso() { const m = parseFloat(localStorage.getItem('ft4_weightGoal')); return m > 20 && m < 400 ? m : null; }
+    function pintarPeso() {
+      const el = document.getElementById('peso-actual');
+      if (!el) return;
+      try {
+        const d = leerObjeto('ft4_bodyweight');
+        const fechas = Object.keys(d).filter(f => +d[f] > 0 && f <= fechaSeleccionada()).sort();
+        const actual = fechas.length ? +d[fechas[fechas.length - 1]] : null, inicio = fechas.length ? +d[fechas[0]] : null;
+        const meta = metaPeso();
+        el.textContent = actual ? r1(actual) : '—';
+        document.getElementById('peso-meta-boton').textContent = meta ? `${r1(meta)} kg` : 'Poner';
+        const hoyP = d[fechaSeleccionada()];
+        document.getElementById('peso-hoy-input').placeholder = hoyP ? `Hoy: ${r1(hoyP)} kg (cambiar)` : 'Apunta tu peso de hoy (kg)';
+        let txt = '', pct = 0;
+        if (!actual) txt = 'Apunta tu peso abajo y ponte una meta para ver tu avance.';
+        else if (meta) {
+          const falta = Math.round((actual - meta) * 10) / 10, total = Math.abs(inicio - meta) || 1;
+          pct = Math.max(0, Math.min(100, (1 - Math.abs(actual - meta) / total) * 100));
+          txt = Math.abs(falta) < 0.1 ? '🏆 ¡Meta conseguida!' : `${falta > 0 ? 'Te faltan' : 'Te faltan subir'} ${r1(Math.abs(falta))} kg para tu meta`;
+          if (fechas.length > 1) { const c = Math.round((actual - inicio) * 10) / 10; txt += ` · ${c > 0 ? '+' : c < 0 ? '−' : '±'}${r1(Math.abs(c))} kg desde el ${fechaBonita(fechas[0])}`; }
+        } else txt = fechas.length > 1 ? `${actual - inicio > 0 ? '+' : '−'}${r1(Math.abs(actual - inicio))} kg desde el ${fechaBonita(fechas[0])} · pon una 🎯 meta` : 'Pon una 🎯 meta para ver tu avance.';
+        document.getElementById('peso-barra').style.width = pct + '%';
+        document.getElementById('peso-texto').textContent = txt;
+      } catch (e) { /* nada */ }
+    }
+    function guardarPesoHoy() {
+      const input = document.getElementById('peso-hoy-input');
+      const kg = parseFloat(String(input.value).replace(',', '.'));
+      if (!(kg > 20 && kg < 400)) { document.getElementById('peso-texto').textContent = 'Pon un peso válido en kg (ej. 78,5).'; return; }
+      const datos = leerObjeto('ft4_bodyweight');
+      datos[fechaSeleccionada()] = Math.round(kg * 10) / 10;
+      localStorage.setItem('ft4_bodyweight', JSON.stringify(datos));
+      input.value = ''; input.blur();
+      pintarPeso(); try { pintarEvolucion(); } catch (e) { /* nada */ }
+      try { programarAutoRespaldo(); } catch (e) { /* nada */ }
+    }
+    function editarMetaPeso() {
+      const fila = document.getElementById('peso-meta-fila');
+      fila.classList.toggle('hidden');
+      if (!fila.classList.contains('hidden')) { const m = metaPeso(); const i = document.getElementById('peso-meta-input'); i.value = m || ''; i.focus(); }
+    }
+    function guardarMetaPeso() {
+      const i = document.getElementById('peso-meta-input');
+      const kg = parseFloat(String(i.value).replace(',', '.'));
+      if (i.value === '') localStorage.removeItem('ft4_weightGoal');
+      else if (kg > 20 && kg < 400) localStorage.setItem('ft4_weightGoal', String(Math.round(kg * 10) / 10));
+      else { document.getElementById('peso-texto').textContent = 'Pon una meta válida en kg.'; return; }
+      document.getElementById('peso-meta-fila').classList.add('hidden');
+      pintarPeso();
+      try { programarAutoRespaldo(); } catch (e) { /* nada */ }
+    }
+    // Ajustes: días registrando, días con la meta cumplida y racha
+    function pintarAjustesStats() {
+      const caja = document.getElementById('ajustes-stats');
+      if (!caja) return;
+      try {
+        const porDia = {};
+        state.foods.forEach(f => { porDia[f.date] = (porDia[f.date] || 0) + (f.kcal || 0); });
+        const dias = Object.keys(porDia);
+        const cumplidos = dias.filter(d => porDia[d] >= TARGETS.kcal * 0.9 && porDia[d] <= TARGETS.kcal * 1.1).length;
+        let racha = 0, d = porDia[hoy()] ? hoy() : diaAnterior(hoy());
+        while (porDia[d] && racha < 3650) { racha++; d = diaAnterior(d); }
+        const tarjeta = (titulo, valor, extra) => `<div class="stat-tarjeta"><p>${titulo}</p><b>${valor}${extra ? ` <span>${extra}</span>` : ''}</b></div>`;
+        caja.innerHTML = tarjeta('Días registrando', dias.length) + tarjeta('Meta de kcal cumplida', cumplidos, '🏆') + tarjeta('Racha', racha, '🔥');
+      } catch (e) { caja.innerHTML = ''; }
+    }
+
     // ---------- NUEVO v83: NUTRICIÓN MINIMALISTA ----------
     // Por defecto solo se ve: agua, Escanear, Filtrar + alimento y tu lista. El resto, tras «⋯ Más».
     function mostrarAnadir() {
       const b = document.getElementById('bloque-anadir');
       if (b) b.classList.add('con-alimento');
+      try { document.getElementById('seccion-nutri').classList.add('anadiendo'); } catch (e) { /* nada */ }   // NUEVO v84
     }
     function alternarNutriCompleta(forzar) {
       try {
@@ -4930,11 +5150,11 @@
         history.replaceState(null, '', location.pathname);
         document.getElementById('fecha-input').value = hoy();
         render();
-        if (accion === 'comida') { mostrarPestana('nutri'); setTimeout(() => { try { document.getElementById('alimento-select').focus(); } catch (e) { /* nada */ } }, 300); }
+        if (accion === 'comida') { mostrarPestana('nutri'); setTimeout(() => { try { abrirAnadirComida(); } catch (e) { /* nada */ } }, 300); }
         else if (accion === 'agua') { mostrarPestana('nutri'); sumarAgua(250); toastApp('💧 +250 ml de agua apuntados.'); }
         else if (accion === 'entreno') { mostrarPestana('entreno'); setTimeout(() => { try { document.getElementById('ejercicio-select').scrollIntoView({ block: 'center' }); } catch (e) { /* nada */ } }, 300); }
         else if (accion === 'progreso') {
-          mostrarPestana('entreno');
+          mostrarPestana('peso');
           const d = document.getElementById('records-personales');
           d.open = true; pintarEvolucion();
           setTimeout(() => d.scrollIntoView({ block: 'start' }), 300);
@@ -6577,15 +6797,16 @@
         if (!rapido || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   // vertical o corto: nada
         if (lectorCodigo || controlesZXing || fresco.corriendo || ia.corriendo) return;  // cámara abierta: nada
         if (window.getSelection && String(window.getSelection())) return;              // seleccionando texto
-        const enEntreno = !document.getElementById('seccion-entreno').classList.contains('hidden');
-        if (dx < 0 && !enEntreno) cambiarPestanaDeslizando('entreno', 'izq');
-        else if (dx > 0 && enEntreno) cambiarPestanaDeslizando('nutri', 'der');
+        // MEJORADO v84: desliza entre las 4 pestañas
+        const i = PESTANAS.indexOf(document.body.dataset.pestana || 'nutri');
+        if (dx < 0 && i < PESTANAS.length - 1) cambiarPestanaDeslizando(PESTANAS[i + 1], 'izq');
+        else if (dx > 0 && i > 0) cambiarPestanaDeslizando(PESTANAS[i - 1], 'der');
       } catch (e) { /* nada */ }
     }, { passive: true });
     function cambiarPestanaDeslizando(cual, desde) {
       mostrarPestana(cual);
       try {
-        const sec = document.getElementById(cual === 'entreno' ? 'seccion-entreno' : 'seccion-nutri');
+        const sec = document.getElementById('seccion-' + cual);
         sec.classList.remove('entra-izq', 'entra-der');
         void sec.offsetWidth;   // reinicia la animación
         sec.classList.add(desde === 'izq' ? 'entra-izq' : 'entra-der');
@@ -6600,25 +6821,31 @@
       try {
         if (typeof lectorCodigo !== 'undefined' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo();
         if (typeof fresco !== 'undefined' && fresco.corriendo) cerrarCamaraFresco();
-        document.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+        document.querySelectorAll('details[open]:not([data-fijo])').forEach(d => { d.open = false; });   // MEJORADO v84: Progreso se queda abierto en Peso
+        try { document.getElementById('seccion-nutri').classList.remove('anadiendo'); document.getElementById('fab-comida').setAttribute('aria-expanded', 'false'); } catch (e) { /* nada */ }
         if (typeof cerrarNotaEjercicio === 'function') cerrarNotaEjercicio();
       } catch (e) { /* nada */ }
     }
 
+    // MEJORADO v84: 4 pestañas (Inicio = 'nutri', Entreno, Peso y Ajustes) con la barra abajo.
+    const PESTANAS = ['nutri', 'entreno', 'peso', 'ajustes'];
     function mostrarPestana(cual) {
-      if (cual !== 'entreno') cual = 'nutri';
+      if (!PESTANAS.includes(cual)) cual = 'nutri';
       // NUEVO v68: si cambias de pestaña, se cierran los desplegables abiertos.
-      if (document.getElementById(cual === 'entreno' ? 'seccion-entreno' : 'seccion-nutri').classList.contains('hidden')) cerrarDesplegables();
-      // Si dejas Nutrición con la cámara abierta, la cerramos (no hace falta tenerla encendida).
-      if (cual === 'entreno' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo();
+      if (document.getElementById('seccion-' + cual).classList.contains('hidden')) cerrarDesplegables();
+      // Si dejas Inicio con la cámara abierta, la cerramos (no hace falta tenerla encendida).
+      if (cual !== 'nutri' && (lectorCodigo || controlesZXing)) cerrarEscanerCodigo();
       // Y si dejas Entreno con la cámara de la IA encendida, también la apagamos.
       if (cual !== 'entreno' && ia.corriendo) pararIA();
-      if (cual === 'entreno' && fresco.corriendo) cerrarCamaraFresco();
-      document.getElementById('seccion-nutri').classList.toggle('hidden', cual !== 'nutri');
-      document.getElementById('seccion-entreno').classList.toggle('hidden', cual !== 'entreno');
-      const base = 'py-1.5 rounded-xl text-sm font-semibold ';
-      document.getElementById('tab-nutri').className = base + (cual === 'nutri' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300');
-      document.getElementById('tab-entreno').className = base + (cual === 'entreno' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300');
+      if (cual !== 'nutri' && fresco.corriendo) cerrarCamaraFresco();
+      PESTANAS.forEach(p => {
+        document.getElementById('seccion-' + p).classList.toggle('hidden', p !== cual);
+        const t = document.getElementById('tab-' + p);
+        t.className = 'tab-abajo tab-' + p + (p === cual ? ' activa' : '');
+        t.setAttribute('aria-current', p === cual ? 'page' : 'false');
+      });
+      document.body.dataset.pestana = cual;
+      try { if (cual === 'peso') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') pintarAjustesStats(); } catch (e) { /* nada */ }
       // Ánimo al entrar en Entreno (no al abrir la app).
       if (cual === 'entreno' && document.getElementById('tab-entreno').dataset.listo) animar('inicio');
       document.getElementById('tab-entreno').dataset.listo = '1';
@@ -6807,10 +7034,10 @@
     setTimeout(() => { try { pintarCadena(); } catch (e) { /* nada */ } }, 0);   // NUEVO v79
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain', 'ft4_weightGoal'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
-    const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg'];
+    const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_weightGoal'];
     function leerClaveCopia(clave) {
       const crudo = localStorage.getItem(clave);
       if (crudo === null) return null;
@@ -6944,7 +7171,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain' || clave === 'ft4_weightGoal') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
@@ -7067,6 +7294,7 @@
         }
         titulo.textContent = txt;
         titulo.className = 'caja-dato ' + clase;
+        try { document.getElementById('tab-ajustes-punto').classList.toggle('hidden', clase !== 'text-amber-300'); } catch (e) { /* nada */ }   // NUEVO v84
         const auto = document.getElementById('info-autorespaldo');
         if (auto) {
           const copia = JSON.parse(localStorage.getItem('ft4_autobackup') || 'null');
@@ -7091,5 +7319,6 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
   </script>
+<button id="fab-comida" onclick="abrirAnadirComida()" class="fab-comida" aria-expanded="false">＋ Añadir comida</button>
 </body>
 </html>
