@@ -2,7 +2,7 @@
 // para que abra rápido y funcione aunque no haya internet.
 // Cuando cambies index.html, sube este número (v1 -> v2) para que los móviles
 // descarguen la versión nueva.
-const VERSION = 'fittrack-v89';
+const VERSION = 'fittrack-v90';
 // Prefijo de las cachés de ESTA app (para no tocar las de otra app del mismo dominio).
 const PREFIJO = VERSION.replace(/v\d+$/, '');
 
@@ -69,8 +69,9 @@ self.addEventListener('fetch', evento => {
   // si no hay conexión, usamos la copia guardada.
   if (peticion.mode === 'navigate') {
     evento.respondWith(
-      fetch(peticion)
-        .then(r => { const copia = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copia)); return r; })
+      // MEJORADO v90: «no-store» se salta la caché del navegador (GitHub guarda 10 min).
+      fetch(new Request(peticion, { cache: 'no-store' }))
+        .then(r => { if (r.ok && r.type === 'basic') { const copia = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copia)).catch(() => {}); } return r; })
         .catch(() => caches.match('./index.html'))
     );
     return;

@@ -1522,6 +1522,10 @@
       </div>
       <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
     </div>
+    <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
+      <span id="version-app" class="min-w-0 flex-1 text-slate-400">FitTrack</span>
+      <button onclick="buscarActualizacion()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">🔄 Actualizar app</button>
+    </div>
     <!-- NUEVO v80: MODO SIN CONEXIÓN. Descarga ya las librerías para que todo funcione sin internet. -->
     <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
       <span id="offline-estado" class="min-w-0 flex-1 text-slate-400 leading-tight">📴 Sin conexión: comprobando…</span>
@@ -7454,7 +7458,40 @@
     // Registra el "service worker" (sw.js): permite instalar la app y usarla sin internet.
     // Solo funciona en https:// (o localhost), así que con doble clic simplemente se salta.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      // MEJORADO v90: busca versión nueva al abrir y al volver a la app, sin caché del navegador;
+      // cuando llega una nueva, recarga una sola vez para que la veas al momento.
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+          const buscar = () => { try { reg.update(); } catch (e) { /* nada */ } };
+          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') buscar(); });
+        }).catch(() => {});
+        const teniaControl = !!navigator.serviceWorker.controller;
+        let recargado = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!teniaControl || recargado) return;
+          recargado = true;
+          location.reload();
+        });
+      });
+    }
+    // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
+    const VERSION_APP = 'v90';
+    try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
+    async function buscarActualizacion() {
+      const el = document.getElementById('version-app');
+      try {
+        el.textContent = '🔄 Buscando…';
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update();
+        if ('caches' in window) {
+          for (const n of await caches.keys()) {
+            if (!n.startsWith('fittrack-')) continue;
+            const c = await caches.open(n);
+            await c.delete('./index.html'); await c.delete('./');
+          }
+        }
+      } catch (e) { /* nada */ }
+      location.reload();
     }
   </script>
 <button id="fab-comida" onclick="abrirAnadirComida()" class="fab-comida" aria-expanded="false">＋ Añadir comida</button>
