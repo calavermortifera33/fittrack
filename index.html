@@ -736,6 +736,13 @@
     html body #desplegables-entreno:not(.mostrar-todo) > details:not([open]) .caja-icono { font-size: 20px; }
     html body #desplegables-entreno:not(.mostrar-todo) > details:not([open]) .caja-dato { display: none; }
     html body .sin-registros { visibility: hidden; }
+    /* v89: IA postura arriba (fila ancha) y Descanso solo, a todo el ancho */
+    html body #cajitas-ia { display: block; }
+    html body #cajitas-ia > #panel-ia { scroll-margin-top: 0.5rem; }
+    html body #cajitas-ia > #panel-ia:not([open]) > summary.caja-boton { flex-direction: row; justify-content: center; gap: 10px; min-height: 50px; }
+    html body #cajitas-ia > #panel-ia:not([open]) .caja-icono { font-size: 24px; margin: 0; }
+    html body #cajitas-ia > #panel-ia[open] { padding-left: 0.4rem; padding-right: 0.4rem; }
+    html body #desplegables-entreno#desplegables-entreno > details#desplegable-descanso:not([open]) { grid-column: 1 / -1; }
     /* v87: en Inicio se quitan ¿Qué como?, Mi semana, Combos y Repetir ayer; quedan Escanear y Mis alimentos */
     html body #cajitas-nutri-arriba > details[data-quitada] { display: none !important; }
     html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#desplegable-escaner:not([open]) { grid-column: span 8; grid-row: auto; }
@@ -1037,6 +1044,45 @@
 
   <!-- BLOQUES 2, 3 Y 4: ENTRENAMIENTO -->
   <section id="seccion-entreno" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+    <!-- MOVIDO v89: IA postura arriba del todo en Entreno -->
+    <div id="cajitas-ia" class="cajitas">
+    <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps</span></summary>
+      <div class="space-y-1.5 pt-2">
+        <div class="flex gap-1.5">
+          <select id="ia-ejercicio" onchange="reiniciarIA()" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm">
+            <option value="sentadilla">Sentadilla libre</option>
+            <option value="flexiones">Flexiones</option>
+            <option value="dominadas">Dominadas</option>
+            <option value="fondos">Fondos en paralelas</option>
+          </select>
+          <button id="ia-camara-btn" onclick="alternarCamaraIA()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1.5 rounded-xl text-sm">▶ Cámara</button>
+        </div>
+
+        <!-- Vídeo + esqueleto dibujado encima -->
+        <div id="ia-visor" class="hidden relative rounded-xl overflow-hidden bg-black w-full h-[62svh] min-h-[300px] max-h-[640px]">
+          <video id="ia-video" playsinline muted autoplay class="absolute inset-0 w-full h-full object-contain"></video>
+          <canvas id="ia-lienzo" class="absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
+          <div class="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start pointer-events-none">
+            <span id="ia-fase" class="bg-black/60 text-slate-200 text-[11px] px-2 py-0.5 rounded-lg">—</span>
+            <span id="ia-contador" class="bg-emerald-500 text-slate-950 text-2xl font-bold px-3 py-0.5 rounded-xl">0</span>
+          </div>
+          <button onclick="girarCamaraIA()" title="Cambiar cámara" class="mini absolute bottom-1.5 right-1.5 bg-black/60 text-white text-sm w-9 h-9 rounded-full">🔄</button>
+        </div>
+
+        <p id="ia-aviso" class="text-[11px] text-slate-400">Apoya el móvil de lado, a 2–3 m, que se te vea el cuerpo entero, y pulsa ▶ Cámara.</p>
+
+        <div class="grid grid-cols-[1fr_1fr_1.35fr] gap-1.5">
+          <label class="boton text-center bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap">
+            📷 Foto
+            <input id="ia-foto-input" type="file" accept="image/*" class="hidden" onchange="analizarFotoIA(this)" />
+          </label>
+          <button onclick="reiniciarIA()" class="bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs whitespace-nowrap">↺ Reiniciar</button>
+          <button onclick="pasarRepsIA()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-1.5 rounded-xl text-xs whitespace-nowrap">⇢ Al formulario</button>
+        </div>
+      </div>
+    </details>
+    </div>
     <!-- NUEVO: WIDGET DE REGISTRO (cristal oscuro): ejercicio, estado, Peso/Series/Reps y Guardar -->
     <div id="widget-registro" class="widget-registro space-y-1.5">
     <div class="flex items-center justify-between gap-2">
@@ -1283,42 +1329,6 @@
             onkeydown="if (event.key === 'Enter') guardarMusica()"
             class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs" />
           <button onclick="guardarMusica()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-2.5 py-1 rounded-xl text-xs">Guardar</button>
-        </div>
-      </div>
-    </details>
-    <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps</span></summary>
-      <div class="space-y-1.5 pt-2">
-        <div class="flex gap-1.5">
-          <select id="ia-ejercicio" onchange="reiniciarIA()" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm">
-            <option value="sentadilla">Sentadilla libre</option>
-            <option value="flexiones">Flexiones</option>
-            <option value="dominadas">Dominadas</option>
-            <option value="fondos">Fondos en paralelas</option>
-          </select>
-          <button id="ia-camara-btn" onclick="alternarCamaraIA()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1.5 rounded-xl text-sm">▶ Cámara</button>
-        </div>
-
-        <!-- Vídeo + esqueleto dibujado encima -->
-        <div id="ia-visor" class="hidden relative rounded-xl overflow-hidden bg-black w-full h-[45svh] min-h-[240px] max-h-[380px]">
-          <video id="ia-video" playsinline muted autoplay class="absolute inset-0 w-full h-full object-contain"></video>
-          <canvas id="ia-lienzo" class="absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
-          <div class="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start pointer-events-none">
-            <span id="ia-fase" class="bg-black/60 text-slate-200 text-[11px] px-2 py-0.5 rounded-lg">—</span>
-            <span id="ia-contador" class="bg-emerald-500 text-slate-950 text-2xl font-bold px-3 py-0.5 rounded-xl">0</span>
-          </div>
-          <button onclick="girarCamaraIA()" title="Cambiar cámara" class="mini absolute bottom-1.5 right-1.5 bg-black/60 text-white text-sm w-9 h-9 rounded-full">🔄</button>
-        </div>
-
-        <p id="ia-aviso" class="text-[11px] text-slate-400">Apoya el móvil de lado, a 2–3 m, que se te vea el cuerpo entero, y pulsa ▶ Cámara.</p>
-
-        <div class="grid grid-cols-3 gap-1.5">
-          <label class="boton text-center bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap">
-            📷 Foto
-            <input id="ia-foto-input" type="file" accept="image/*" class="hidden" onchange="analizarFotoIA(this)" />
-          </label>
-          <button onclick="reiniciarIA()" class="bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs whitespace-nowrap">↺ Reiniciar</button>
-          <button onclick="pasarRepsIA()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-1.5 rounded-xl text-xs whitespace-nowrap">⇢ Al formulario</button>
         </div>
       </div>
     </details>
@@ -4581,6 +4591,7 @@
       video.style.transform = espejo;
       document.getElementById('ia-lienzo').style.transform = espejo;
       document.getElementById('ia-visor').classList.remove('hidden');
+      try { document.getElementById('panel-ia').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* nada */ }   // NUEVO v89: la cámara, arriba
       try { await video.play(); } catch (_) { /* autoplay */ }
       ia.corriendo = true;
       mantenerPantalla(true);   // NUEVO v69: pantalla encendida mientras te graba
