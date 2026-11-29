@@ -734,6 +734,12 @@
     html body #desplegables-entreno:not(.mostrar-todo) > details:not([open]) .caja-icono { font-size: 20px; }
     html body #desplegables-entreno:not(.mostrar-todo) > details:not([open]) .caja-dato { display: none; }
     html body .sin-registros { visibility: hidden; }
+    /* v87: en Inicio se quitan ¿Qué como?, Mi semana, Combos y Repetir ayer; quedan Escanear y Mis alimentos */
+    html body #cajitas-nutri-arriba > details[data-quitada] { display: none !important; }
+    html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#desplegable-escaner:not([open]) { grid-column: span 8; grid-row: auto; }
+    html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#panel-alimentos:not([open]) { grid-column: span 4; grid-row: auto; display: flex; }
+    html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#panel-alimentos:not([open]) > summary.caja-boton { flex: 1; width: 100%; justify-content: center; }
+    html body #seccion-nutri.nutri-minima #cajitas-nutri-arriba#cajitas-nutri-arriba > details#desplegable-escaner { grid-column: 1 / -1; }
     /* v86: en Entreno quedan Radar (a todo el ancho), Descanso e IA postura; las otras 4 se quitan de la pantalla */
     html body #desplegables-entreno > details[data-quitada], html body #desplegables-entreno > details.caja-mas { display: none !important; }
     html body #desplegables-entreno#desplegables-entreno > details:not([open]) { grid-column: span 6; grid-row: auto; }
@@ -912,18 +918,18 @@
     </div>
     </details>
     <!-- NUEVO: ¿QUÉ COMO AHORA? Sugerencias según lo que te falta hoy (tus alimentos, sin internet) -->
-    <details id="desplegable-que-como" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-quitada="1" id="desplegable-que-como" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🍽️</span><span class="caja-texto">¿Qué como?</span><span class="caja-dato" id="que-como-resumen"></span></summary>
       <div id="que-como-ahora" class="space-y-1 pt-1 pb-0.5"></div>
     </details>
     <!-- NUEVO: MI SEMANA: medias de 7 días, constancia de proteína, kcal y agua -->
-    <details id="resumen-semana" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+    <details data-quitada="1" id="resumen-semana" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📊</span><span class="caja-texto">Mi semana</span><span class="caja-dato" id="resumen-semana-titulo">7 días</span></summary>
       <div id="resumen-semana-nutri" class="space-y-0.5 pt-1 text-[11px] leading-snug"></div>
     </details>
 
     <!-- NUEVO: COMIDAS RÁPIDAS / COMBOS. Guarda las comidas de un día y repítelas de un toque. -->
-    <details id="combos-rapidos" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+    <details data-quitada="1" id="combos-rapidos" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">⚡</span><span class="caja-texto">Combos</span><span class="caja-dato" id="combos-titulo"></span></summary>
       <div class="space-y-1.5 pt-2">
         <ul id="lista-combos" class="space-y-1 text-[11px]"></ul>
@@ -979,7 +985,7 @@
     </details>
     <!-- NUEVO: cajita META DE AGUA (el 🎯 del medidor también la abre) -->
     <!-- NUEVO: cajita REPETIR AYER (copia las comidas del día anterior) -->
-    <details data-oculta="1" id="desplegable-repetir">
+    <details data-quitada="1" id="desplegable-repetir">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">↻</span><span class="caja-texto">Repetir ayer</span><span class="caja-dato" id="repetir-resumen">comidas</span></summary>
     <div id="fila-repetir" class="hidden pt-1.5">
       <button id="btn-repetir-ayer" onclick="repetirAyer()" class="mini w-full h-9 px-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs whitespace-nowrap">↻ Repetir ayer</button>
@@ -1023,7 +1029,7 @@
     </div>
     <!-- NUEVO v83: un solo «⋯ Más» para ver lo escondido (diales, ideas, semana, combos…). No se borra nada. -->
     <!-- NUEVO v84: botón flotante para añadir comida (abre escáner, cámara y buscador) -->
-    <button id="btn-mas-nutri" onclick="alternarNutriCompleta()" aria-expanded="false" class="mas-nutri mini w-full h-8 rounded-xl text-[11px] font-semibold">⋯ Más · macros, ideas y cajitas</button>
+    <button id="btn-mas-nutri" onclick="alternarNutriCompleta()" aria-expanded="false" class="mas-nutri mini w-full h-8 rounded-xl text-[11px] font-semibold">⋯ Más · macros y mis alimentos</button>
 
   </section>
 
@@ -5068,7 +5074,7 @@
         grid.classList.toggle('mostrar-todo', completa);
         pintarMas(grid);
         const btn = document.getElementById('btn-mas-nutri');
-        btn.textContent = completa ? '▴ Menos' : '⋯ Más · macros, ideas y cajitas';
+        btn.textContent = completa ? '▴ Menos' : '⋯ Más · macros y mis alimentos';
         btn.setAttribute('aria-expanded', completa ? 'true' : 'false');
         if (completa) document.getElementById('bloque-macros').scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (e) { /* nada */ }
