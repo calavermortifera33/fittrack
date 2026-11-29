@@ -656,6 +656,13 @@
     /* Botón «Hoy» atenuado cuando ya estás en hoy */
     html body #btn-hoy.es-hoy { opacity: .45; }
     html body .cajitas .caja-dato:empty { display: none; }
+    /* ===== NUEVO v82: SOLO LO PRINCIPAL A LA VISTA (el resto tras «⋯ Más») ===== */
+    html body .cajitas.widget:not(.mostrar-todo) > details[data-oculta]:not([open]) { display: none; }
+    html body .cajitas.widget:not(.mostrar-todo) > details:not(:first-child):not([open]) { grid-column: span 3; }
+    html body .cajitas.widget.mostrar-todo > details.caja-mas, html body #desplegables-entreno.mostrar-todo > details.caja-mas:not([open]), html body #cajitas-nutri-arriba.mostrar-todo > details.caja-mas:not([open]) { grid-column: 1 / -1; }
+    html body .cajitas.widget.mostrar-todo > details.caja-mas > summary.caja-boton { min-height: 34px; flex-direction: row; gap: 6px; }
+    html body .cajitas.widget.mostrar-todo > details.caja-mas .caja-dato { display: none; }
+    html body details.caja-mas .caja-icono { font-size: 22px; line-height: 1; opacity: .8; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -813,7 +820,7 @@
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🍽️</span><span class="caja-texto">¿Qué como?</span><span class="caja-dato" id="que-como-resumen"></span></summary>
       <div id="que-como-ahora" class="space-y-1 pt-1 pb-0.5"></div>
     </details>
-    <details class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+    <details data-oculta="1" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🎯</span><span class="caja-texto">Objetivos</span><span class="caja-dato">kcal y macros</span></summary>
       <div class="space-y-1.5 pt-2">
         <div class="grid grid-cols-4 gap-2">
@@ -863,7 +870,7 @@
     </details>
 
     <!-- NUEVO: crear tus propios alimentos. Copia los datos "por 100 g" de la etiqueta. -->
-    <details id="panel-alimentos" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1.5">
+    <details data-oculta="1" id="panel-alimentos" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1.5">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🥫</span><span class="caja-texto">Mis alimentos</span><span class="caja-dato">añadir · borrar</span></summary>
       <div class="space-y-1.5 pt-2">
         <!-- Vista previa de la foto de la etiqueta: se queda visible mientras revisas los números -->
@@ -903,7 +910,7 @@
       </div>
     </details>
     <!-- NUEVO: cajita META DE AGUA (el 🎯 del medidor también la abre) -->
-    <details id="desplegable-meta-agua" ontoggle="if (this.open) { try { document.getElementById('agua-meta-input').value = metaAgua(); } catch (e) {} }">
+    <details data-oculta="1" id="desplegable-meta-agua" ontoggle="if (this.open) { try { document.getElementById('agua-meta-input').value = metaAgua(); } catch (e) {} }">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">💧</span><span class="caja-texto">Meta agua</span><span class="caja-dato" id="meta-agua-resumen">2000 ml</span></summary>
         <div id="agua-meta-caja" class="pt-1.5">
         <div class="flex gap-2">
@@ -915,12 +922,16 @@
       </div>
     </details>
     <!-- NUEVO: cajita REPETIR AYER (copia las comidas del día anterior) -->
-    <details id="desplegable-repetir">
+    <details data-oculta="1" id="desplegable-repetir">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">↻</span><span class="caja-texto">Repetir ayer</span><span class="caja-dato" id="repetir-resumen">comidas</span></summary>
     <div id="fila-repetir" class="hidden pt-1.5">
       <button id="btn-repetir-ayer" onclick="repetirAyer()" class="mini w-full h-9 px-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-lg text-xs whitespace-nowrap">↻ Repetir ayer</button>
     </div>
       <p id="repetir-vacio" class="text-[11px] text-slate-500 pt-1.5">Ayer no apuntaste comidas.</p>
+    </details>
+    <!-- NUEVO v82: «⋯ Más» muestra u oculta las cajitas secundarias (no se borra nada) -->
+    <details class="caja-mas" data-mas="1">
+      <summary class="caja-boton cursor-pointer" onclick="event.preventDefault(); alternarMas(this)"><span class="caja-icono" aria-hidden="true">⋯</span><span class="caja-texto">Más</span><span class="caja-dato mas-cuenta" id="mas-nutri"></span></summary>
     </details>
     </div>
 
@@ -1102,7 +1113,7 @@
       <div id="radar-constancia" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5"></div>
     </details>
     <!-- NUEVO: bloques secundarios recogidos en desplegables (cerrados por defecto) -->
-    <details id="desplegable-sensacion" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-oculta="1" id="desplegable-sensacion" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" id="sensacion-icono" aria-hidden="true">🙂</span><span class="caja-texto">Hoy</span><span class="caja-dato" id="sensacion-resumen">¿cómo estás?</span></summary>
     <!-- NUEVO: SENSACIÓN DEL DÍA. Ajusta la sugerencia de hoy sin culpa (se guarda por fecha). -->
     <div id="sensacion-dia" class="space-y-1 pt-1 pb-0.5">
@@ -1114,11 +1125,11 @@
       </div>
     </div>
     </details>
-    <details id="desplegable-info" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-oculta="1" id="desplegable-info" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">ℹ️</span><span class="caja-texto">Rango</span><span class="caja-dato">progresión</span></summary>
     <p id="info-modalidad" class="text-[11px] text-slate-400 pt-1 pb-0.5"></p>
     </details>
-    <details id="desplegable-ajustes" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-oculta="1" id="desplegable-ajustes" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">👤</span><span class="caja-texto">Perfil</span><span class="caja-dato" id="ajustes-resumen">nombre · voz</span></summary>
     <!-- NUEVO: tu nombre (para los mensajes de ánimo). Se guarda en este móvil. -->
     <div class="flex items-center gap-1.5 pt-1 pb-0.5">
@@ -1167,7 +1178,7 @@
     </div>
     </details>
     <!-- NUEVO: COMBUSTIBLE Y RENDIMIENTO: agua, kcal y proteína del día + tu patrón personal -->
-    <details id="desplegable-combustible" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-oculta="1" id="desplegable-combustible" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">⛽</span><span class="caja-texto">Energía</span><span class="caja-dato" id="combustible-resumen">agua · kcal</span></summary>
       <div id="combustible-rendimiento" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5" aria-live="polite"></div>
     </details>
@@ -1325,7 +1336,7 @@
         </div>
       </div>
     </details>
-    <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+    <details data-oculta="1" id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps</span></summary>
       <div class="space-y-1.5 pt-2">
         <div class="flex gap-1.5">
@@ -1360,6 +1371,10 @@
           <button onclick="pasarRepsIA()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-1.5 rounded-xl text-xs whitespace-nowrap">⇢ Al formulario</button>
         </div>
       </div>
+    </details>
+    <!-- NUEVO v82: «⋯ Más» muestra u oculta las cajitas secundarias (no se borra nada) -->
+    <details class="caja-mas" data-mas="1">
+      <summary class="caja-boton cursor-pointer" onclick="event.preventDefault(); alternarMas(this)"><span class="caja-icono" aria-hidden="true">⋯</span><span class="caja-texto">Más</span><span class="caja-dato mas-cuenta" id="mas-entreno"></span></summary>
     </details>
     </div>
   </section>
@@ -4783,6 +4798,29 @@
       else { try { if (descanso.fin) cerrarDescanso(); pitido(1100, 120); } catch (e) { /* nada */ } }
       return ` · ➡ Ahora: ${sig}`;
     }
+
+    // ---------- NUEVO v82: «⋯ MÁS» (cajitas secundarias escondidas, no borradas) ----------
+    function alternarMas(summary) {
+      try {
+        const panel = summary.closest('.cajitas');
+        const abrir = !panel.classList.contains('mostrar-todo');
+        panel.classList.toggle('mostrar-todo', abrir);
+        pintarMas(panel);
+        if (navigator.vibrate) navigator.vibrate(15);
+      } catch (e) { /* nada */ }
+    }
+    function pintarMas(panel) {
+      try {
+        const mas = panel.querySelector('details.caja-mas');
+        if (!mas) return;
+        const abierto = panel.classList.contains('mostrar-todo');
+        const n = panel.querySelectorAll(':scope > details[data-oculta]').length;
+        mas.querySelector('.caja-icono').textContent = abierto ? '▴' : '⋯';
+        mas.querySelector('.caja-texto').textContent = abierto ? 'Menos' : 'Más';
+        mas.querySelector('.mas-cuenta').textContent = abierto ? '' : `${n} cajitas`;
+      } catch (e) { /* nada */ }
+    }
+    setTimeout(() => { try { document.querySelectorAll('.cajitas.widget').forEach(pintarMas); } catch (e) { /* nada */ } }, 0);
 
     // ---------- NUEVO v80: MODO SIN CONEXIÓN Y ACCESOS DIRECTOS ----------
     // Todo tu registro funciona sin internet (los datos viven en el móvil). Lo único que viene
