@@ -623,6 +623,8 @@
     /* NUEVO v75: botón Pasar a otro móvil */
     html body .boton-pasar { background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(52, 211, 153, 0.85)); color: #04121f; border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 0 12px rgba(56, 189, 248, 0.25); }
     /* NUEVO v76: recordatorios */
+    html body .perfil-campo { display: flex; flex-direction: column; gap: 2px; color: #94a3b8; min-width: 0; }
+    html body .perfil-campo > .rec-hora { width: 100%; min-width: 0; }
     html body .rec-caja { margin-top: 0.4rem; padding: 0.4rem 0.5rem; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.8rem; }
     html body .rec-caja.rec-apagado > :not(:first-child):not(:last-child) { opacity: 0.6; }
     html body .rec-hora { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0.6rem; padding: 0.2rem 0.3rem; font-size: 12px; color: #e2e8f0; min-width: 0; width: 100%; color-scheme: dark; }
@@ -1443,6 +1445,42 @@
       <!-- NUEVO: voz para los ánimos (activada por defecto; un toque la apaga) -->
       <button id="btn-voz" onclick="alternarVoz()" title="Leer los ánimos en voz alta (🔊 activada / 🔇 desactivada)" aria-pressed="true"
         class="shrink-0 bg-slate-800 border border-slate-700 hover:bg-slate-700 px-2.5 py-1 rounded-xl text-xs whitespace-nowrap">🔊 Voz</button>
+    </div>
+    <!-- NUEVO v88: MIS DATOS (solo en este móvil y en tu copia de seguridad) -->
+    <div id="perfil-datos" class="rec-caja space-y-1.5 text-[11px]">
+      <div class="flex items-center justify-between gap-2">
+        <b class="text-slate-100">📋 Mis datos</b>
+        <label class="flex items-center gap-1 text-slate-400">Foto
+          <select id="perfil-avatar" onchange="guardarPerfil()" class="rec-hora w-auto text-base py-0">
+            <option>👤</option><option>🧔</option><option>👨</option><option>👩</option><option>🏋️</option><option>💪</option><option>🦁</option><option>🐺</option><option>🔥</option><option>⚡</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <label class="perfil-campo">Sexo
+          <select id="perfil-sexo" onchange="guardarPerfil()" class="rec-hora"><option value="">—</option><option value="h">Hombre</option><option value="m">Mujer</option></select>
+        </label>
+        <label class="perfil-campo">Edad
+          <input id="perfil-edad" type="number" inputmode="numeric" min="10" max="100" placeholder="años" onchange="guardarPerfil()" class="rec-hora" />
+        </label>
+        <label class="perfil-campo">Altura
+          <input id="perfil-altura" type="number" inputmode="numeric" min="100" max="250" placeholder="cm" onchange="guardarPerfil()" class="rec-hora" />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <label class="perfil-campo">Actividad
+          <select id="perfil-actividad" onchange="guardarPerfil()" class="rec-hora">
+            <option value="1.2">Poca (sentado)</option><option value="1.375">Ligera (1–2 días)</option><option value="1.55" selected>Media (3–4 días)</option><option value="1.725">Alta (5–6 días)</option><option value="1.9">Muy alta</option>
+          </select>
+        </label>
+        <label class="perfil-campo">Objetivo
+          <select id="perfil-objetivo" onchange="guardarPerfil()" class="rec-hora">
+            <option value="perder">Perder grasa</option><option value="mantener" selected>Mantener</option><option value="ganar">Ganar músculo</option>
+          </select>
+        </label>
+      </div>
+      <p id="perfil-calculo" class="text-slate-300 leading-snug"></p>
+      <button id="perfil-aplicar" onclick="aplicarPerfilObjetivos()" class="mini hidden w-full h-8 bg-sky-500 text-slate-950 font-semibold rounded-lg text-[11px]">🎯 Usar en mis objetivos</button>
     </div>
     <!-- NUEVO v76: RECORDATORIOS (comer, agua y entrenar) -->
     <div id="recordatorios" class="rec-caja space-y-1 text-[11px]">
@@ -5443,6 +5481,73 @@
       } catch (e) { avisoRec('No se pudo crear el archivo de calendario.'); }
     }
     try { pintarRecordatorios(); } catch (e) { /* nada */ }
+    setTimeout(() => { try { pintarPerfil(); } catch (e) { /* nada */ } }, 0);
+
+    // ---------- NUEVO v88: MIS DATOS ----------
+    // Sexo, edad, altura, actividad y objetivo. Con tu último peso (pestaña Peso) calcula
+    // kcal y macros (fórmula de Mifflin-St Jeor) y, si quieres, los pasa a «Objetivos».
+    function leerPerfil() {
+      try { const p = JSON.parse(localStorage.getItem('ft4_profile') || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; }
+    }
+    function guardarPerfil() {
+      try {
+        const v = id => document.getElementById(id).value;
+        const num = (id, min, max) => { const n = parseInt(v(id), 10); return n >= min && n <= max ? n : null; };
+        const p = { avatar: v('perfil-avatar'), sexo: v('perfil-sexo'), edad: num('perfil-edad', 10, 100), altura: num('perfil-altura', 100, 250),
+          actividad: parseFloat(v('perfil-actividad')) || 1.55, objetivo: v('perfil-objetivo') || 'mantener' };
+        localStorage.setItem('ft4_profile', JSON.stringify(p));
+        pintarPerfil();
+        try { programarAutoRespaldo(); } catch (e) { /* nada */ }
+      } catch (e) { /* nada */ }
+    }
+    function calculoPerfil() {
+      const p = leerPerfil();
+      const kg = pesoCorporalEn(fechaSeleccionada());
+      if (!kg || !p.edad || !p.altura) return { p, kg, falta: true };
+      const base = 10 * kg + 6.25 * p.altura - 5 * p.edad + (p.sexo === 'h' ? 5 : p.sexo === 'm' ? -161 : -78);
+      const factor = p.objetivo === 'perder' ? 0.85 : p.objetivo === 'ganar' ? 1.1 : 1;
+      const kcal = Math.round(base * (p.actividad || 1.55) * factor / 10) * 10;
+      const prot = Math.round(kg * (p.objetivo === 'perder' ? 2.2 : 2));
+      const grasa = Math.round(kg * 0.9);
+      const carbos = Math.max(0, Math.round((kcal - prot * 4 - grasa * 9) / 4));
+      const imc = kg / Math.pow(p.altura / 100, 2);
+      return { p, kg, kcal, prot, grasa, carbos, imc };
+    }
+    function pintarPerfil() {
+      try {
+        const p = leerPerfil();
+        const pon = (id, val) => { const e = document.getElementById(id); if (e && val != null && val !== '') e.value = val; };
+        pon('perfil-avatar', p.avatar); pon('perfil-sexo', p.sexo); pon('perfil-edad', p.edad); pon('perfil-altura', p.altura);
+        pon('perfil-actividad', p.actividad != null ? String(p.actividad) : null); pon('perfil-objetivo', p.objetivo);
+        const icono = document.querySelector('#desplegable-ajustes > summary .caja-icono');
+        if (icono) icono.textContent = p.avatar || '👤';
+        const c = calculoPerfil();
+        const caja = document.getElementById('perfil-calculo');
+        const boton = document.getElementById('perfil-aplicar');
+        if (c.falta) {
+          caja.textContent = !c.kg ? '⚖️ Apunta tu peso en la pestaña Peso y pon edad y altura para calcular tus kcal.' : '✍️ Pon tu edad y altura y te calculo las kcal y macros.';
+          boton.classList.add('hidden');
+        } else {
+          const n = x => x.toLocaleString('es-ES');
+          const imcTxt = c.imc.toFixed(1).replace('.', ',');
+          caja.textContent = `⚖️ ${String(c.kg).replace('.', ',')} kg · IMC ${imcTxt} → te recomiendo ~${n(c.kcal)} kcal · P ${c.prot} g · C ${c.carbos} g · G ${c.grasa} g`;
+          boton.classList.remove('hidden');
+        }
+      } catch (e) { /* nada */ }
+      pintarResumenAjustes();
+    }
+    function aplicarPerfilObjetivos() {
+      try {
+        const c = calculoPerfil();
+        if (c.falta) return;
+        document.getElementById('obj-kcal').value = c.kcal;
+        document.getElementById('obj-p').value = c.prot;
+        document.getElementById('obj-c').value = c.carbos;
+        document.getElementById('obj-f').value = c.grasa;
+        guardarObjetivos();
+        document.getElementById('perfil-calculo').textContent = `✅ Objetivos actualizados: ${c.kcal} kcal · P ${c.prot} g · C ${c.carbos} g · G ${c.grasa} g. Puedes ajustarlos en «Objetivos».`;
+      } catch (e) { /* nada */ }
+    }
 
     function pintarResumenAjustes() {
       try {
@@ -5452,7 +5557,9 @@
         const voz = vozActiva() && hayVoz() ? '🔊 Voz' : '🔇 Voz';
         let activos = false;
         try { activos = !!leerRecordatorios().activo; } catch (e) { /* nada */ }
-        resumen.textContent = `${activos ? '⏰' : ''}${voz.split(' ')[0]} ${nombre || 'voz'}`;   // textContent: seguro
+        let edad = '';
+        try { const p = leerPerfil(); if (p.edad) edad = ` · ${p.edad} años`; } catch (e) { /* nada */ }
+        resumen.textContent = `${activos ? '⏰' : ''}${voz.split(' ')[0]} ${nombre || 'voz'}${edad}`;   // textContent: seguro
       } catch (e) { /* nada */ }
     }
 
@@ -6865,7 +6972,7 @@
         t.setAttribute('aria-current', p === cual ? 'page' : 'false');
       });
       document.body.dataset.pestana = cual;
-      try { if (cual === 'peso') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') pintarAjustesStats(); } catch (e) { /* nada */ }
+      try { if (cual === 'peso') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') { pintarAjustesStats(); pintarPerfil(); } } catch (e) { /* nada */ }
       // Ánimo al entrar en Entreno (no al abrir la app).
       if (cual === 'entreno' && document.getElementById('tab-entreno').dataset.listo) animar('inicio');
       document.getElementById('tab-entreno').dataset.listo = '1';
@@ -7054,7 +7161,7 @@
     setTimeout(() => { try { pintarCadena(); } catch (e) { /* nada */ } }, 0);   // NUEVO v79
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain', 'ft4_weightGoal'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain', 'ft4_weightGoal', 'ft4_profile'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_weightGoal'];
@@ -7191,7 +7298,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain' || clave === 'ft4_weightGoal') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain' || clave === 'ft4_weightGoal' || clave === 'ft4_profile') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
