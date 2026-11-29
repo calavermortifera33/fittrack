@@ -1047,7 +1047,7 @@
     <!-- MOVIDO v89: IA postura arriba del todo en Entreno -->
     <div id="cajitas-ia" class="cajitas">
     <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
-      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps</span></summary>
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps y corrige</span></summary>
       <div class="space-y-1.5 pt-2">
         <div class="flex gap-1.5">
           <select id="ia-ejercicio" onchange="reiniciarIA()" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-sm">
@@ -1067,6 +1067,7 @@
             <span id="ia-fase" class="bg-black/60 text-slate-200 text-[11px] px-2 py-0.5 rounded-lg">—</span>
             <span id="ia-contador" class="bg-emerald-500 text-slate-950 text-2xl font-bold px-3 py-0.5 rounded-xl">0</span>
           </div>
+          <div id="ia-correccion" class="hidden absolute left-1.5 right-12 bottom-1.5 bg-rose-500/90 text-white text-sm font-semibold leading-snug px-2.5 py-1.5 rounded-xl pointer-events-none" aria-live="polite"></div>
           <button onclick="girarCamaraIA()" title="Cambiar cámara" class="mini absolute bottom-1.5 right-1.5 bg-black/60 text-white text-sm w-9 h-9 rounded-full">🔄</button>
         </div>
 
@@ -4411,6 +4412,9 @@
       return g > 180 ? 360 - g : g;
     }
 
+    // NUEVO v91: ayudas para las correcciones de postura
+    function distIA(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function puntoIA(kp, n) { const k = kp.find(k => k.name === n); return k && k.score > 0.3 ? k : null; }
     // Elige el lado del cuerpo (izquierdo o derecho) que mejor se ve.
     function ladoIA(kp, partes) {
       const p = n => kp.find(k => k.name === n);
@@ -4426,37 +4430,84 @@
     //  medir(kp)   -> ángulo principal (o null si no se ve bien)
     //  extendido   -> por encima de este ángulo estás "arriba" (o colgado en dominadas)
     //  profundo(a) -> ¿has llegado al rango completo?
-    //  postura(kp) -> aviso de postura durante la rep (o null)
+    //  correcciones -> lista de comprobaciones (kp, fase) -> { txt, partes } o null (NUEVO v91: en vivo)
     const EJERCICIOS_IA = {
       sentadilla: {
         fases: ['De pie', 'Abajo'],
         medir: kp => { const s = ladoIA(kp, ['hip', 'knee', 'ankle']); return s && anguloIA(s[0], s[1], s[2]); },
         extendido: 160, profundo: a => a <= 100,
         faltaRango: min => `Baja más: rodilla a ~90° (llegaste a ${Math.round(min)}°).`,
-        postura: kp => {
-          const s = ladoIA(kp, ['shoulder', 'hip']);
-          if (!s) return null;
-          const incl = Math.abs(Math.atan2(s[0].x - s[1].x, s[1].y - s[0].y) * 180 / Math.PI);
-          return incl > 55 ? 'Pecho más arriba: te inclinas demasiado hacia delante.' : null;
-        }
+        correcciones: [
+          kp => {   // espalda / pecho
+            const s = ladoIA(kp, ['shoulder', 'hip']);
+            if (!s) return null;
+            const incl = Math.abs(Math.atan2(s[0].x - s[1].x, s[1].y - s[0].y) * 180 / Math.PI);
+            return incl > 55 ? { txt: 'Pecho arriba y espalda recta: te inclinas demasiado.', partes: [s[0].name, s[1].name] } : null;
+          },
+          (kp, fase) => {   // rodillas muy adelantadas (de lado)
+            if (fase !== 'moviendo') return null;
+            const s = ladoIA(kp, ['hip', 'knee', 'ankle']);
+            if (!s) return null;
+            const tibia = distIA(s[1], s[2]);
+            return tibia > 0 && Math.abs(s[1].x - s[2].x) > 0.65 * tibia
+              ? { txt: 'Lleva la cadera atrás: las rodillas se van muy adelante.', partes: [s[1].name, s[2].name] } : null;
+          },
+          (kp, fase) => {   // rodillas hacia dentro (de frente)
+            if (fase !== 'moviendo') return null;
+            const P = n => puntoIA(kp, n);
+            const [lr, rr, lt, rt, lc, rc] = ['left_knee', 'right_knee', 'left_ankle', 'right_ankle', 'left_hip', 'right_hip'].map(P);
+            if (!lr || !rr || !lt || !rt || !lc || !rc) return null;
+            const tobillos = Math.abs(lt.x - rt.x);
+            if (tobillos < Math.abs(lc.x - rc.x) * 0.6) return null;   // no estás de frente
+            return Math.abs(lr.x - rr.x) < tobillos * 0.75
+              ? { txt: 'Abre las rodillas: no las metas hacia dentro.', partes: ['left_knee', 'right_knee', 'left_ankle', 'right_ankle'] } : null;
+          }
+        ],
       },
       flexiones: {
         fases: ['Arriba', 'Abajo'],
         medir: kp => { const s = ladoIA(kp, ['shoulder', 'elbow', 'wrist']); return s && anguloIA(s[0], s[1], s[2]); },
         extendido: 150, profundo: a => a <= 95,
         faltaRango: min => `Baja más: codo a ~90° o el pecho cerca del suelo (llegaste a ${Math.round(min)}°).`,
-        postura: kp => {
-          const s = ladoIA(kp, ['shoulder', 'hip', 'ankle']);
-          if (!s) return null;
-          return anguloIA(s[0], s[1], s[2]) < 155 ? 'Cuerpo recto: no hundas ni subas la cadera.' : null;
-        }
+        correcciones: [
+          kp => {   // cuerpo en línea: cadera hundida o demasiado alta
+            const s = ladoIA(kp, ['shoulder', 'hip', 'ankle']);
+            if (!s || anguloIA(s[0], s[1], s[2]) >= 158) return null;
+            const [h, c, t] = s;
+            const yLinea = Math.abs(t.x - h.x) > 1 ? h.y + (c.x - h.x) / (t.x - h.x) * (t.y - h.y) : c.y;
+            const partes = [h.name, c.name, t.name];
+            return c.y > yLinea ? { txt: 'Aprieta abdomen: se te hunde la cadera.', partes } : { txt: 'Baja la cadera: cuerpo recto como una tabla.', partes };
+          },
+          kp => {   // cabeza colgando
+            const s = ladoIA(kp, ['shoulder', 'hip']);
+            const nariz = puntoIA(kp, 'nose');
+            if (!s || !nariz) return null;
+            const tronco = distIA(s[0], s[1]);
+            return tronco > 0 && nariz.y - s[0].y > 0.45 * tronco ? { txt: 'Cabeza neutra: mira un poco delante de las manos.', partes: ['nose', s[0].name] } : null;
+          }
+        ],
       },
       fondos: {
         fases: ['Arriba', 'Abajo'],
         medir: kp => { const s = ladoIA(kp, ['shoulder', 'elbow', 'wrist']); return s && anguloIA(s[0], s[1], s[2]); },
         extendido: 150, profundo: a => a <= 95,
         faltaRango: min => `Baja más: codo a ~90° (llegaste a ${Math.round(min)}°).`,
-        postura: () => null
+        correcciones: [
+          (kp, fase) => {   // bajar demasiado: hombros muy por debajo de los codos
+            if (fase !== 'moviendo') return null;
+            const s = ladoIA(kp, ['shoulder', 'elbow']);
+            if (!s) return null;
+            const brazo = distIA(s[0], s[1]);
+            return brazo > 0 && s[0].y - s[1].y > 0.35 * brazo ? { txt: 'No bajes tanto: hombros a la altura de los codos.', partes: [s[0].name, s[1].name] } : null;
+          },
+          kp => {   // hombros encogidos arriba
+            const s = ladoIA(kp, ['shoulder', 'hip']);
+            const oreja = s && puntoIA(kp, s[0].name.replace('shoulder', 'ear'));
+            if (!s || !oreja) return null;
+            const tronco = distIA(s[0], s[1]);
+            return tronco > 0 && distIA(oreja, s[0]) < 0.15 * tronco ? { txt: 'Hombros abajo, lejos de las orejas.', partes: [s[0].name] } : null;
+          }
+        ],
       },
       dominadas: {
         fases: ['Colgado', 'Arriba'],
@@ -4472,14 +4523,44 @@
           return nariz.y <= yMano + 15;
         },
         faltaRango: () => 'Sube más: la barbilla tiene que pasar la barra.',
-        postura: () => null
+        correcciones: [
+          kp => {   // balanceo (kipping)
+            const s = ladoIA(kp, ['shoulder', 'hip']);
+            if (!s) return null;
+            const tronco = distIA(s[0], s[1]);
+            return tronco > 0 && Math.abs(s[0].x - s[1].x) > 0.45 * tronco ? { txt: 'Sin balanceo: aprieta abdomen y glúteos.', partes: [s[0].name, s[1].name] } : null;
+          }
+        ]
       }
     };
 
     const ia = {
       corriendo: false, frontal: true, flujo: null, bucle: null,
-      reps: 0, fase: 'extendido', listo: false, min: 999, llego: false, avisoPostura: null, ultimos: []
+      reps: 0, fase: 'extendido', listo: false, min: 999, llego: false, avisoPostura: null, ultimos: [],
+      // NUEVO v91: correcciones en vivo
+      malas: {}, rojas: [], limpias: 0, t0: 0, vozEn: 0, vozPor: {}
     };
+    const FOTOGRAMAS_MAL = 5;   // la postura tiene que fallar unos fotogramas seguidos (evita falsos avisos)
+    function corregirIA(ex, kp) {
+      const ahora = [];
+      for (const f of (ex.correcciones || [])) { try { const r = f(kp, ia.fase); if (r) ahora.push(r); } catch (e) { /* nada */ } }
+      const vistos = {};
+      let activa = null;
+      ahora.forEach(r => { vistos[r.txt] = (ia.malas[r.txt] || 0) + 1; if (!activa && vistos[r.txt] >= FOTOGRAMAS_MAL) activa = r; });
+      ia.malas = vistos;
+      ia.rojas = activa ? activa.partes : [];
+      const caja = document.getElementById('ia-correccion');
+      if (caja) { caja.textContent = activa ? '⚠️ ' + activa.txt : ''; caja.classList.toggle('hidden', !activa); }
+      if (activa) {
+        if (ia.fase === 'moviendo' && !ia.avisoPostura) ia.avisoPostura = activa.txt;
+        const t = Date.now();
+        if (t - ia.vozEn > 3000 && t - (ia.vozPor[activa.txt] || 0) > 7000) {
+          ia.vozEn = t; ia.vozPor[activa.txt] = t;
+          try { hablar(activa.txt.split(':')[0]); } catch (e) { /* nada */ }
+          if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+        }
+      }
+    }
 
     function avisoIA(texto, tipo = 'info') {
       const colores = { info: 'text-slate-400', ok: 'text-emerald-400', error: 'text-rose-400', aviso: 'text-amber-300' };
@@ -4495,7 +4576,8 @@
     }
 
     function reiniciarIA() {
-      Object.assign(ia, { reps: 0, fase: 'extendido', listo: false, min: 999, llego: false, avisoPostura: null, ultimos: [] });
+      Object.assign(ia, { reps: 0, fase: 'extendido', listo: false, min: 999, llego: false, avisoPostura: null, ultimos: [], malas: {}, rojas: [], limpias: 0, t0: 0 });
+      try { document.getElementById('ia-correccion').classList.add('hidden'); } catch (e) { /* nada */ }
       pintarContadorIA();
       avisoIA(ia.corriendo ? 'Contador a 0. Empieza cuando quieras.' : 'Apoya el móvil de lado, a 2–3 m, que se te vea el cuerpo entero, y pulsa ▶ Cámara.');
     }
@@ -4512,22 +4594,26 @@
         if (a >= ex.extendido) { ia.listo = true; avisoIA('¡Listo! Empieza: cuento cada repetición completa.', 'ok'); }
         else avisoIA(`Ponte en la posición inicial (${ex.fases[0].toLowerCase()}, brazos/piernas estirados).`, 'aviso');
       } else if (ia.fase === 'extendido') {
-        if (a < ex.extendido - 15) { ia.fase = 'moviendo'; ia.min = a; ia.llego = false; ia.avisoPostura = null; }
+        if (a < ex.extendido - 15) { ia.fase = 'moviendo'; ia.min = a; ia.llego = false; ia.avisoPostura = null; ia.t0 = Date.now(); }
       } else {
         ia.min = Math.min(ia.min, a);
         if (ex.profundo(a, kp)) ia.llego = true;
-        if (!ia.avisoPostura) ia.avisoPostura = ex.postura(kp);
         if (a >= ex.extendido) {
           ia.fase = 'extendido';
           if (ia.llego) {
             ia.reps++;
+            // NUEVO v91: ritmo (una rep en menos de ~1 s va sin control)
+            if (!ia.avisoPostura && ia.t0 && Date.now() - ia.t0 < 900) ia.avisoPostura = 'Más despacio: controla la bajada (1–2 s).';
+            if (!ia.avisoPostura) ia.limpias++;
             if (navigator.vibrate) navigator.vibrate(40);
-            avisoIA(ia.avisoPostura ? `✓ Rep ${ia.reps} contada, pero: ${ia.avisoPostura}` : `✓ Rep ${ia.reps}. ¡Bien hecha!`, ia.avisoPostura ? 'aviso' : 'ok');
+            const limpias = ` · limpias ${ia.limpias}/${ia.reps}`;
+            avisoIA(ia.avisoPostura ? `✓ Rep ${ia.reps} contada, pero: ${ia.avisoPostura}${limpias}` : `✓ Rep ${ia.reps}. ¡Bien hecha!${limpias}`, ia.avisoPostura ? 'aviso' : 'ok');
           } else {
             avisoIA(`✗ No contada. ${ex.faltaRango(ia.min)}`, 'error');
           }
         }
       }
+      if (ia.listo) corregirIA(ex, kp);
       pintarContadorIA();
       return a;
     }
@@ -4547,12 +4633,13 @@
       const p = n => kp.find(k => k.name === n && k.score > 0.3);
       ctx.lineWidth = Math.max(3, ancho / 160);
       ctx.strokeStyle = '#34d399';
+      const rojas = new Set(ia.rojas || []);
       HUESOS_IA.forEach(([a, b]) => {
         const A = p(a), B = p(b);
-        if (A && B) { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+        if (A && B) { ctx.strokeStyle = rojas.has(a) && rojas.has(b) ? '#f43f5e' : '#34d399'; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
       });
       ctx.fillStyle = '#38bdf8';
-      kp.filter(k => k.score > 0.3).forEach(k => { ctx.beginPath(); ctx.arc(k.x, k.y, Math.max(4, ancho / 120), 0, 2 * Math.PI); ctx.fill(); });
+      kp.filter(k => k.score > 0.3).forEach(k => { ctx.fillStyle = rojas.has(k.name) ? '#f43f5e' : '#38bdf8'; ctx.beginPath(); ctx.arc(k.x, k.y, Math.max(4, ancho / 120), 0, 2 * Math.PI); ctx.fill(); });
       if (angulo != null) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(8, alto - 40, 92, 32);
@@ -4680,13 +4767,17 @@
         lienzo.style.transform = '';
         lienzo.width = img.naturalWidth; lienzo.height = img.naturalHeight;
         const ctx = lienzo.getContext('2d');
+        // NUEVO v91: todas las correcciones de esa postura, con la parte que falla en rojo
+        const fallos = a == null ? [] : (ex.correcciones || []).map(f => { try { return f(kp, a >= ex.extendido ? 'extendido' : 'moviendo'); } catch (e) { return null; } }).filter(Boolean);
+        ia.rojas = fallos.flatMap(r => r.partes);
         dibujarPoseIA(kp, img.naturalWidth, img.naturalHeight, a);
+        ia.rojas = [];
         ctx.globalCompositeOperation = 'destination-over';
         ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
         ctx.globalCompositeOperation = 'source-over';
         URL.revokeObjectURL(original.src);
         if (a == null) { avisoIA('No te encuentro bien en la foto: que salga el cuerpo entero, de lado y con buena luz.', 'error'); return; }
-        const postura = ex.postura(kp);
+        const postura = fallos.map(r => '⚠️ ' + r.txt).join(' ');
         const enRango = ex.profundo(a, kp);
         const fase = a >= ex.extendido ? ex.fases[0] : (enRango ? ex.fases[1] + ' (rango completo ✓)' : 'a medio recorrido');
         avisoIA(`Ángulo ${Math.round(a)}° · ${fase}.` + (postura ? ' ' + postura : (enRango ? ' Buena profundidad.' : '')), postura ? 'aviso' : 'ok');
@@ -7475,7 +7566,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v90';
+    const VERSION_APP = 'v91';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
