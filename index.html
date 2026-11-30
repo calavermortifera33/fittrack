@@ -747,7 +747,7 @@
     /* v87: en Inicio se quitan ¿Qué como?, Mi semana, Combos y Repetir ayer; quedan Escanear y Mis alimentos */
     html body #cajitas-nutri-arriba > details[data-quitada] { display: none !important; }
     html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#desplegable-escaner:not([open]) { grid-column: span 8; grid-row: auto; }
-    html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#panel-alimentos:not([open]) { grid-column: span 4; grid-row: auto; display: flex; }
+    html body #seccion-nutri:not(.nutri-minima) #cajitas-nutri-arriba#cajitas-nutri-arriba > details#panel-alimentos:not([open]) { grid-column: span 4; grid-row: auto; display: flex; }
     html body #cajitas-nutri-arriba#cajitas-nutri-arriba > details#panel-alimentos:not([open]) > summary.caja-boton { flex: 1; width: 100%; justify-content: center; }
     html body #seccion-nutri.nutri-minima #cajitas-nutri-arriba#cajitas-nutri-arriba > details#desplegable-escaner { grid-column: 1 / -1; }
     /* v86: en Entreno quedan Radar (a todo el ancho), Descanso e IA postura; las otras 4 se quitan de la pantalla */
@@ -869,6 +869,11 @@
           <input id="foto-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="leerFotoEtiqueta(this)" />
         </label>
       </div>
+      <!-- NUEVO v95: foto analizada por Claude (solo sale si pusiste tu clave en Ajustes) -->
+      <label id="btn-claude-foto" class="boton block hidden w-full text-center bg-violet-600 hover:bg-violet-500 font-semibold py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap" title="Claude reconoce todo el plato y estima gramos y macros">
+        ✨ Foto con Claude <span id="btn-claude-modelo" class="opacity-70 font-normal"></span>
+        <input id="foto-claude-input" type="file" accept="image/*" class="hidden" onchange="cerrarCamaraFresco(); fotoConClaude(this)" />
+      </label>
       <!-- Foto de un fresco: sin "capture" para que puedas hacer la foto o elegirla de la galería -->
       <input id="foto-fresco-input" type="file" accept="image/*" class="hidden" onchange="cerrarCamaraFresco(); fotoAlimentoFresco(this)" />
 
@@ -1554,6 +1559,26 @@
       </div>
       <p id="rec-aviso" class="text-[10.5px] text-slate-400 leading-tight empty:hidden"></p>
     </div>
+    <!-- NUEVO v95: Claude con visión (de pago, opcional). La clave se guarda SOLO en este móvil y NO entra en copias. -->
+    <details id="ajustes-claude" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1 text-[11px]">
+      <summary class="cursor-pointer py-1 text-xs"><span aria-hidden="true">✨</span> Claude (foto de comida, de pago) <span id="claude-resumen" class="text-slate-500">· sin clave</span></summary>
+      <div class="space-y-1.5 pb-1.5">
+        <p class="text-slate-400 leading-tight">Opcional. Con tu clave de API de Anthropic, la foto de un plato la analiza Claude: varios alimentos, gramos y macros. Se paga aparte en console.anthropic.com. La clave se queda solo en este móvil y no se guarda en las copias.</p>
+        <div class="flex items-center gap-1.5">
+          <input id="claude-clave" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-2 h-8 text-[11px]" />
+          <select id="claude-modelo" onchange="guardarModeloClaude()" class="shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-1.5 h-8 text-[11px]">
+            <option value="claude-opus-5-5">Opus 5.5 · el mejor</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5 · medio</option>
+            <option value="claude-haiku-5-5">Haiku 5.5 · barato</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="guardarClaveClaude()" class="mini h-8 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-[11px] font-semibold">💾 Guardar clave</button>
+          <button onclick="borrarClaveClaude()" class="mini h-8 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px]">🗑️ Quitar clave</button>
+        </div>
+        <p id="claude-estado" class="text-slate-400 leading-tight empty:hidden"></p>
+      </div>
+    </details>
     <div class="flex items-center gap-1.5 pt-1.5 text-[11px]">
       <span id="version-app" class="min-w-0 flex-1 text-slate-400">FitTrack</span>
       <button onclick="buscarActualizacion()" class="mini shrink-0 h-8 px-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px] whitespace-nowrap">🔄 Actualizar app</button>
@@ -3316,17 +3341,45 @@
       } catch (_) { return null; }
     }
 
+    // MEJORADO v95: reconocimiento de comida con EfficientNet-Lite2 de Google (MediaPipe), más preciso
+    // que MobileNet (≈ 77 % frente a ≈ 72 % de acierto en ImageNet). Gratis y dentro del móvil.
+    // Si no carga, se usa MobileNet como antes. Devuelve lo mismo: [{ className, probability }].
+    const MP_COMIDA = 'https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite2/float32/1/efficientnet_lite2.tflite';
+    let motorComida = '';
+    async function crearClasificadorComida() {
+      const vision = await import(MP_BASE + '/vision_bundle.mjs');
+      const archivos = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+      const op = delegate => ({ baseOptions: { modelAssetPath: MP_COMIDA, delegate }, runningMode: 'IMAGE', maxResults: 10 });
+      let c, gpu = true;
+      try { c = await vision.ImageClassifier.createFromOptions(archivos, op('GPU')); }
+      catch (e) { gpu = false; c = await vision.ImageClassifier.createFromOptions(archivos, op('CPU')); }
+      motorComida = 'EfficientNet-Lite2' + (gpu ? ' · GPU' : '');
+      return {
+        async classify(src, n = 5) {
+          const r = c.classify(src);
+          const cats = (r && r.classifications && r.classifications[0] && r.classifications[0].categories) || [];
+          return cats.slice(0, n).map(k => ({ className: k.categoryName || k.displayName || '', probability: k.score }));
+        }
+      };
+    }
     let promesaMobilenet = null;
     function cargarMobilenet() {
       if (!promesaMobilenet) {
-        promesaMobilenet = (async () => {
-          if (!window.tf) await cargarScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
-          if (!window.mobilenet) await cargarScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
-          try { return await window.mobilenet.load({ version: 2, alpha: 1.0 }); }
-          catch (_) { return await window.mobilenet.load({ version: 1, alpha: 1.0 }); }   // plan B
-        })().catch(e => { promesaMobilenet = null; throw e; });
+        promesaMobilenet = crearClasificadorComida().catch(() => cargarMobilenetViejo())
+          .catch(e => { promesaMobilenet = null; throw e; });
       }
       return promesaMobilenet;
+    }
+    function cargarMobilenetViejo() {
+      {
+        return (async () => {
+          if (!window.tf) await cargarScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+          if (!window.mobilenet) await cargarScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
+          motorComida = 'MobileNet (reserva)';
+          try { return await window.mobilenet.load({ version: 2, alpha: 1.0 }); }
+          catch (_) { return await window.mobilenet.load({ version: 1, alpha: 1.0 }); }   // plan B
+        })();
+      }
     }
 
     // Convierte lo que dice MobileNet en tus alimentos, ordenados de más a menos probable.
@@ -3463,7 +3516,7 @@
       if (!archivo) return;
       document.getElementById('resultados-busqueda').innerHTML = '';
       avisoEscaner(promesaMobilenet ? 'Reconociendo el alimento…'
-        : 'Preparando el reconocimiento (solo la primera vez tarda un poco, ~15 MB)…');
+        : 'Preparando el reconocimiento (solo la primera vez tarda un poco, ~25 MB)…');
       let modelo;
       try { modelo = await cargarMobilenet(); }
       catch (_) {
@@ -3495,6 +3548,225 @@
       }
     }
 
+    // ---------- NUEVO v95: CLAUDE CON VISIÓN (de pago, opcional) ----------
+    // Llamada directa desde el navegador a la API de Anthropic con TU clave.
+    // La clave vive solo en localStorage ('ftc_claudeKey', fuera de CLAVES_DATOS: nunca va a copias ni exportaciones).
+    const CLAUDE_MODELOS = {
+      'claude-opus-5-5': { nombre: 'Opus 5.5', ent: 4, sal: 20, respaldo: true },
+      'claude-sonnet-5-5': { nombre: 'Sonnet 5.5', ent: 2, sal: 10, respaldo: true },
+      'claude-haiku-5-5': { nombre: 'Haiku 5.5', ent: 0.10, sal: 0.50, respaldo: false }
+    };
+    let claudeResultado = [];
+    function claveClaude() { try { return (localStorage.getItem('ftc_claudeKey') || '').trim(); } catch (e) { return ''; } }
+    function modeloClaude() {
+      try { const m = localStorage.getItem('ftc_claudeModel'); return CLAUDE_MODELOS[m] ? m : 'claude-opus-5-5'; } catch (e) { return 'claude-opus-5-5'; }
+    }
+    function pintarAjustesClaude() {
+      try {
+        const k = claveClaude(), m = modeloClaude();
+        const sel = document.getElementById('claude-modelo'); if (sel) sel.value = m;
+        const inp = document.getElementById('claude-clave');
+        if (inp) { inp.value = ''; inp.placeholder = k ? '•••• ' + k.slice(-4) + ' (guardada)' : 'sk-ant-…'; }
+        const r = document.getElementById('claude-resumen'); if (r) r.textContent = k ? '· activo (' + CLAUDE_MODELOS[m].nombre + ')' : '· sin clave';
+        const b = document.getElementById('btn-claude-foto'); if (b) b.classList.toggle('hidden', !k);
+        const bm = document.getElementById('btn-claude-modelo'); if (bm) bm.textContent = '· ' + CLAUDE_MODELOS[m].nombre;
+      } catch (e) { /* nada */ }
+    }
+    function estadoClaude(t) { try { document.getElementById('claude-estado').textContent = t; } catch (e) { /* nada */ } }
+    function guardarClaveClaude() {
+      try {
+        const v = (document.getElementById('claude-clave').value || '').trim();
+        if (!v) { estadoClaude('Pega tu clave (empieza por sk-ant-).'); return; }
+        if (!/^sk-ant-[\w-]{20,}$/.test(v)) { estadoClaude('Esa clave no parece válida. Debe empezar por sk-ant-.'); return; }
+        localStorage.setItem('ftc_claudeKey', v);
+        pintarAjustesClaude();
+        estadoClaude('✅ Clave guardada en este móvil. Ya sale «✨ Foto con Claude» en Escanear.');
+      } catch (e) { estadoClaude('No se pudo guardar la clave.'); }
+    }
+    function borrarClaveClaude() {
+      try { localStorage.removeItem('ftc_claudeKey'); } catch (e) { /* nada */ }
+      pintarAjustesClaude();
+      estadoClaude('Clave quitada. La foto vuelve al modo gratis.');
+    }
+    function guardarModeloClaude() {
+      try { const m = document.getElementById('claude-modelo').value; if (CLAUDE_MODELOS[m]) localStorage.setItem('ftc_claudeModel', m); } catch (e) { /* nada */ }
+      pintarAjustesClaude();
+    }
+
+    // Reduce la foto (lado largo 1280 px, JPEG): menos coste y más rápido, sin perder lo que importa.
+    async function fotoABase64Claude(archivo) {
+      const img = await abrirImagen(archivo);
+      try {
+        const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        const k = Math.min(1, 1280 / Math.max(w0, h0));
+        const c = document.createElement('canvas');
+        c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+      } finally { try { URL.revokeObjectURL(img.src); } catch (e) { /* nada */ } }
+    }
+
+    const CLAUDE_ESQUEMA = {
+      type: 'object', additionalProperties: false, required: ['alimentos', 'nota'],
+      properties: {
+        alimentos: { type: 'array', items: {
+          type: 'object', additionalProperties: false,
+          required: ['nombre', 'gramos', 'kcal', 'proteina', 'carbohidratos', 'grasa', 'confianza'],
+          properties: {
+            nombre: { type: 'string' }, gramos: { type: 'number' }, kcal: { type: 'number' },
+            proteina: { type: 'number' }, carbohidratos: { type: 'number' }, grasa: { type: 'number' },
+            confianza: { type: 'string', enum: ['alta', 'media', 'baja'] }
+          } } },
+        nota: { type: 'string' }
+      }
+    };
+    const CLAUDE_INSTRUCCIONES = 'Eres un nutricionista que analiza fotos de comida para una app de seguimiento. ' +
+      'Identifica cada alimento visible por separado (en español de España, nombres cortos). Estima los gramos de la ración que se ve ' +
+      'usando el plato, los cubiertos o la mano como referencia, y da kcal, proteína, carbohidratos y grasa (en gramos) para ESOS gramos. ' +
+      'Ten en cuenta aceite y salsas visibles. Si no hay comida en la foto, devuelve la lista vacía y explícalo en la nota. ' +
+      'En la nota, una frase corta con lo que más dudas (por ejemplo, si no se ve el fondo del plato).';
+
+    async function llamarClaude(clave, modelo, b64, conRespaldo) {
+      const cuerpo = {
+        model: modelo, max_tokens: 4000,
+        system: CLAUDE_INSTRUCCIONES,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: CLAUDE_ESQUEMA } },
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+          { type: 'text', text: 'Analiza esta comida.' }
+        ] }]
+      };
+      const cab = {
+        'content-type': 'application/json', 'x-api-key': clave,
+        'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true'
+      };
+      if (conRespaldo) { cab['anthropic-beta'] = 'server-side-fallback-2026-07-01'; cuerpo.fallbacks = 'default'; }
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: cab, body: JSON.stringify(cuerpo) });
+      let j = null; try { j = await r.json(); } catch (e) { /* nada */ }
+      return { r, j };
+    }
+
+    function errorClaude(r, j) {
+      const msg = (j && j.error && j.error.message) || '';
+      if (r.status === 401) return 'Clave de Claude incorrecta. Revísala en Ajustes.';
+      if (r.status === 403) return 'Tu clave no tiene permiso para este modelo. Prueba otro modelo en Ajustes.';
+      if (r.status === 429) return 'Demasiadas peticiones a Claude. Espera un minuto y prueba otra vez.';
+      if (r.status === 529 || r.status >= 500) return 'Claude está saturado ahora mismo. Prueba en un momento.';
+      if (/credit|balance|billing/i.test(msg)) return 'Tu cuenta de Anthropic no tiene saldo. Recarga en console.anthropic.com.';
+      return 'Claude no pudo analizar la foto (' + r.status + ').';
+    }
+
+    async function fotoConClaude(input) {
+      const archivo = input.files && input.files[0];
+      input.value = '';
+      if (!archivo) return;
+      const clave = claveClaude();
+      document.getElementById('resultados-busqueda').innerHTML = '';
+      if (!clave) {   // sin clave: modo gratis de siempre
+        avisoEscaner('No hay clave de Claude: uso el reconocimiento gratis.');
+        return fotoAlimentoFresco({ files: [archivo], value: '' });
+      }
+      if (!navigator.onLine) {
+        avisoEscaner('Sin internet: uso el reconocimiento gratis del móvil.');
+        return fotoAlimentoFresco({ files: [archivo], value: '' });
+      }
+      const modelo = modeloClaude(), info = CLAUDE_MODELOS[modelo];
+      avisoEscaner('✨ Claude (' + info.nombre + ') está mirando tu plato…');
+      try {
+        const b64 = await fotoABase64Claude(archivo);
+        let { r, j } = await llamarClaude(clave, modelo, b64, info.respaldo);
+        // Si el respaldo automático no está disponible para esta cuenta, repetimos sin él.
+        if (r.status === 400 && info.respaldo && /fallback|beta/i.test((j && j.error && j.error.message) || '')) {
+          ({ r, j } = await llamarClaude(clave, modelo, b64, false));
+        }
+        if (!r.ok || !j) { avisoEscaner(errorClaude(r, j || {}), 'error'); return; }
+        if (j.stop_reason === 'refusal') { avisoEscaner('Claude no quiso analizar esta foto. Prueba otra o usa 🍽️ Comida.', 'error'); return; }
+        if (j.stop_reason === 'max_tokens') { avisoEscaner('La respuesta de Claude se cortó. Prueba con una foto más simple.', 'error'); return; }
+        const bloque = (j.content || []).find(b => b && b.type === 'text');
+        const datos = JSON.parse(bloque ? bloque.text : '{}');
+        const lista = (Array.isArray(datos.alimentos) ? datos.alimentos : []).filter(a => a && a.nombre && a.gramos > 0).slice(0, 12);
+        let coste = '';
+        try {
+          const u = j.usage || {};
+          const usd = ((u.input_tokens || 0) * info.ent + (u.output_tokens || 0) * info.sal) / 1e6;
+          coste = ' · coste ≈ ' + (usd < 0.01 ? '<0,01' : usd.toFixed(2).replace('.', ',')) + ' $';
+        } catch (e) { /* nada */ }
+        if (!lista.length) {
+          mostrarPlatosRapidos();
+          avisoEscaner('✨ Claude no vio comida clara. ' + (datos.nota || '') + coste, 'error');
+          return;
+        }
+        claudeResultado = lista.map(a => {
+          const g = Math.max(1, Math.round(+a.gramos));
+          const por = x => Math.max(0, +x || 0) / g;   // por gramo, para recalcular si cambias los gramos
+          return { nombre: String(a.nombre).slice(0, 60), g, kg: por(a.kcal), pg: por(a.proteina), cg: por(a.carbohidratos), fg: por(a.grasa), conf: a.confianza, si: true };
+        });
+        pintarResultadoClaude(String(datos.nota || '').slice(0, 200));
+        avisoEscaner('✨ Claude (' + info.nombre + ') ha visto ' + lista.length + (lista.length === 1 ? ' alimento' : ' alimentos') +
+          '. Revisa los gramos y pulsa ✚ Añadir.' + coste, 'ok');
+      } catch (e) {
+        avisoEscaner('No se pudo hablar con Claude (¿sin internet?). Uso el modo gratis.', 'error');
+        try { fotoAlimentoFresco({ files: [archivo], value: '' }); } catch (_) { /* nada */ }
+      }
+    }
+
+    function macrosClaude(x) {
+      return { kcal: Math.round(x.kg * x.g), p: +(x.pg * x.g).toFixed(1), c: +(x.cg * x.g).toFixed(1), f: +(x.fg * x.g).toFixed(1) };
+    }
+    function pintarResultadoClaude(nota) {
+      try {
+        const filas = claudeResultado.map((x, i) => {
+          const m = macrosClaude(x);
+          const dudas = x.conf === 'baja' ? ' <span class="text-amber-400">(dudoso)</span>' : '';
+          return `<li class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5">
+            <input type="checkbox" ${x.si ? 'checked' : ''} onchange="claudeResultado[${i}].si = this.checked; pintarTotalClaude()" class="rec-check shrink-0" />
+            <span class="min-w-0 flex-1"><span class="block text-slate-100 truncate">${escaparHTML(x.nombre)}${dudas}</span>
+              <span id="claude-m-${i}" class="block text-slate-400 text-[11px]">${m.kcal} kcal · P ${m.p} · C ${m.c} · G ${m.f}</span></span>
+            <input type="number" inputmode="decimal" min="1" value="${x.g}" oninput="cambiarGramosClaude(${i}, this.value)"
+              class="shrink-0 w-16 bg-slate-900 border border-slate-700 rounded-lg px-1.5 h-8 text-right text-xs" /><span class="text-slate-500 text-[11px]">g</span>
+          </li>`;
+        });
+        document.getElementById('resultados-busqueda').innerHTML = filas.join('') +
+          (nota ? `<li class="text-slate-400 text-[11px] leading-tight px-1">💬 ${escaparHTML(nota)}</li>` : '') +
+          `<li class="grid grid-cols-3 gap-1.5">
+            <span id="claude-total" class="col-span-2 self-center text-slate-300 text-[11px]"></span>
+            <button onclick="anadirResultadoClaude()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl py-1.5">✚ Añadir</button>
+          </li>`;
+        pintarTotalClaude();
+      } catch (e) { /* nada */ }
+    }
+    function cambiarGramosClaude(i, v) {
+      try {
+        const x = claudeResultado[i]; const g = parseFloat(v);
+        if (!x || !(g > 0)) return;
+        x.g = Math.round(g);
+        const m = macrosClaude(x);
+        document.getElementById('claude-m-' + i).textContent = `${m.kcal} kcal · P ${m.p} · C ${m.c} · G ${m.f}`;
+        pintarTotalClaude();
+      } catch (e) { /* nada */ }
+    }
+    function pintarTotalClaude() {
+      try {
+        const t = claudeResultado.filter(x => x.si).map(macrosClaude).reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.p }), { kcal: 0, p: 0 });
+        document.getElementById('claude-total').textContent = `Total: ${t.kcal} kcal · P ${Math.round(t.p)} g`;
+      } catch (e) { /* nada */ }
+    }
+    function anadirResultadoClaude() {
+      try {
+        const elegidos = claudeResultado.filter(x => x.si && x.g > 0);
+        if (!elegidos.length) { avisoEscaner('Marca al menos un alimento.', 'error'); return; }
+        const fecha = fechaSeleccionada();
+        elegidos.forEach(x => { const m = macrosClaude(x); state.foods.push({ id: nuevoId(), date: fecha, name: x.nombre, grams: x.g, kcal: m.kcal, p: m.p, c: m.c, f: m.f }); });
+        const kcal = elegidos.reduce((s, x) => s + macrosClaude(x).kcal, 0);
+        claudeResultado = [];
+        document.getElementById('resultados-busqueda').innerHTML = '';
+        saveState();
+        render();
+        avisoEscaner(`✅ Añadido: ${elegidos.length} ${elegidos.length === 1 ? 'alimento' : 'alimentos'} (${kcal} kcal).`, 'ok');
+      } catch (e) { avisoEscaner('No se pudo añadir.', 'error'); }
+    }
+    try { document.addEventListener('DOMContentLoaded', pintarAjustesClaude); if (document.readyState !== 'loading') pintarAjustesClaude(); } catch (e) { /* nada */ }
+
     // ---------- NUEVO: CÁMARA EN DIRECTO PARA ALIMENTOS FRESCOS ----------
     // Igual que el escáner: abre la cámara y, cada ~0,7 s, MobileNet + el color proponen alimentos.
     // Las 3 mejores opciones salen encima del vídeo: toca una y queda elegida para poner gramos.
@@ -3512,7 +3784,7 @@
       document.getElementById('zona-fresco').classList.remove('hidden');
       document.getElementById('bloque-escaner').scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('fresco-chips').innerHTML = '';
-      document.getElementById('fresco-estado').textContent = promesaMobilenet ? 'Abriendo la cámara…' : 'Preparando el reconocedor (solo la 1ª vez, ~15 MB)…';
+      document.getElementById('fresco-estado').textContent = promesaMobilenet ? 'Abriendo la cámara…' : 'Preparando el reconocedor (solo la 1ª vez, ~25 MB)…';
       avisoEscaner('');
       let modelo;
       try { modelo = await cargarMobilenet(); }
@@ -4419,7 +4691,8 @@
     // si puede. Si no carga, se usa MoveNet como antes (de reserva).
     const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
     const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task';
-    const MP_ARCHIVOS = [MP_BASE + '/vision_bundle.mjs', MP_BASE + '/wasm/vision_wasm_internal.js', MP_BASE + '/wasm/vision_wasm_internal.wasm', MP_MODELO];
+    const MP_ARCHIVOS = [MP_BASE + '/vision_bundle.mjs', MP_BASE + '/wasm/vision_wasm_internal.js', MP_BASE + '/wasm/vision_wasm_internal.wasm', MP_MODELO,
+      'https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite2/float32/1/efficientnet_lite2.tflite'];
     // Los 33 puntos de MediaPipe con el mismo nombre que usaba MoveNet (así el conteo y las correcciones no cambian).
     const MP_NOMBRES = [[0, 'nose'], [2, 'left_eye'], [5, 'right_eye'], [7, 'left_ear'], [8, 'right_ear'],
       [11, 'left_shoulder'], [12, 'right_shoulder'], [13, 'left_elbow'], [14, 'right_elbow'], [15, 'left_wrist'], [16, 'right_wrist'],
@@ -8003,7 +8276,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v94';
+    const VERSION_APP = 'v95';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
