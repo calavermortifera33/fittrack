@@ -697,6 +697,20 @@
     html body #cajitas-peso #evo-ctrl-peso { display: none !important; }
     html body #barra-pestanas > .tab-peso.activa { color: #c4b5fd; }
     html body #barra-pestanas .tab-punto { position: absolute; top: 7px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 9999px; background: #fbbf24; box-shadow: 0 0 0 2px rgba(10, 15, 28, 0.9); }
+    /* NUEVO v96: tarjetas del resumen de Inicio (mismo cristal) */
+    html body .ini-tarjeta { display: block; background: rgba(255, 255, 255, 0.07); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 1.35rem; padding: 0.75rem 0.85rem; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+    html body .ini-azul { background: linear-gradient(155deg, rgba(125, 211, 252, 0.20), rgba(20, 26, 38, 0.40) 60%); }
+    html body .ini-morado { background: linear-gradient(155deg, rgba(167, 139, 250, 0.20), rgba(20, 26, 38, 0.40) 60%); }
+    html body .ini-verde { background: linear-gradient(155deg, rgba(110, 231, 183, 0.20), rgba(20, 26, 38, 0.40) 60%); }
+    html body button.ini-tarjeta:active { transform: scale(0.985); }
+    html body .ini-tarjeta.flex { display: flex; }
+    html body #seccion-inicio { padding-bottom: 0.5rem; }
+    html body .ini-chip { font-size: 12px; font-weight: 700; color: #fde68a; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.30); border-radius: 9999px; padding: 0.3rem 0.65rem; }
+    html body #barra-pestanas > .tab-inicio.activa { color: #fde68a; }
+    html body #barra-pestanas > #tab-peso[hidden] { display: none !important; }
+    /* En «Peso» se ven juntas la comida y el peso: separación entre las dos tarjetas */
+    html body[data-pestana="nutri"] #seccion-peso { margin-top: 0.6rem; }
     /* Resumen grande */
     html body .hero-kcal { background: linear-gradient(160deg, rgba(56, 189, 248, 0.10), rgba(0, 0, 0, 0.40) 55%); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 1.1rem; padding: 0.85rem 0.9rem; }
     html body #peso-hero.hero-kcal { background: linear-gradient(160deg, rgba(167, 139, 250, 0.13), rgba(0, 0, 0, 0.40) 55%); }
@@ -782,9 +796,11 @@
        Se quedan fijas arriba al bajar, para cambiar de zona de un toque. -->
   <nav id="barra-pestanas" class="sticky top-0 z-40 -mx-3 sm:-mx-4 px-3 sm:px-4 py-1 mb-1.5 bg-slate-950/95 backdrop-blur grid grid-cols-2 gap-1.5">
     <!-- MEJORADO v84: barra de pestañas ABAJO (Inicio, Entreno, Peso, Ajustes) -->
-    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏠</span><span>Inicio</span></button>
+    <!-- MEJORADO v96: Inicio es un resumen; la comida y el peso van juntos en «Peso» (tab-nutri) -->
+    <button id="tab-inicio" onclick="mostrarPestana('inicio')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏠</span><span>Inicio</span></button>
     <button id="tab-entreno" onclick="mostrarPestana('entreno')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏋️</span><span>Entreno</span></button>
-    <button id="tab-peso" onclick="mostrarPestana('peso')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
+    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
+    <button id="tab-peso" onclick="mostrarPestana('peso')" class="tab-abajo" data-quitada="1" hidden><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
     <button id="tab-ajustes" onclick="mostrarPestana('ajustes')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚙️</span><span>Ajustes</span><i id="tab-ajustes-punto" class="tab-punto hidden" aria-label="Copia de seguridad pendiente"></i></button>
   </nav>
   <!-- MOVIDO v68: fuera de <main> para que el desenfoque de las tarjetas no lo desplace ni lo corte al hacer scroll -->
@@ -795,6 +811,56 @@
   <!-- NUEVO: ÁREA DE CONTENIDO. Solo esta zona se desplaza: la fecha, las pestañas
        y la Copia de seguridad se quedan siempre en su sitio dentro de la pantalla. -->
   <main id="contenido-app">
+  <!-- NUEVO v96: INICIO = RESUMEN DEL DÍA. Solo lee datos; toca una tarjeta para ir a su pestaña. -->
+  <section id="seccion-inicio" class="hidden space-y-2">
+    <div id="ini-saludo" class="ini-tarjeta flex items-center justify-between gap-2">
+      <div class="min-w-0"><p id="ini-hola" class="text-lg font-bold text-slate-100 truncate">Hola 👋</p><p id="ini-fecha" class="text-[12px] text-slate-400 truncate"></p></div>
+      <span id="ini-racha" class="shrink-0 ini-chip">🔥 0 días</span>
+    </div>
+    <button id="ini-kcal" onclick="mostrarPestana('nutri')" class="ini-tarjeta ini-azul w-full text-left flex items-center gap-3">
+      <span id="ini-anillo" class="shrink-0"></span>
+      <span class="min-w-0 flex-1">
+        <span id="ini-kcal-etiqueta" class="block text-[12px] text-slate-400 font-semibold">Te quedan</span>
+        <span class="block leading-none"><b id="ini-kcal-num" class="text-[2rem] font-extrabold text-slate-50">0</b> <span class="text-sm font-bold text-slate-300">kcal</span></span>
+        <span id="ini-macros" class="grid grid-cols-3 gap-2 mt-2"></span>
+      </span>
+    </button>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="ini-peso" onclick="mostrarPestana('peso')" class="ini-tarjeta ini-morado text-left">
+        <span class="block text-[12px] text-slate-400 font-semibold">⚖️ Peso</span>
+        <span class="block"><b id="ini-peso-num" class="text-2xl font-extrabold text-slate-50">—</b> <span class="text-xs text-slate-400">kg</span></span>
+        <span class="block h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><span id="ini-peso-barra" class="block h-full rounded-full bg-violet-400" style="width:0%"></span></span>
+        <span id="ini-peso-texto" class="block text-[11px] text-slate-400 leading-tight">Apunta tu peso</span>
+      </button>
+      <div id="ini-agua" class="ini-tarjeta ini-azul">
+        <span class="block text-[12px] text-slate-400 font-semibold">💧 Agua</span>
+        <span class="block"><b id="ini-agua-num" class="text-2xl font-extrabold text-slate-50">0</b> <span id="ini-agua-meta" class="text-xs text-slate-400">/ 2000 ml</span></span>
+        <span class="block h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><span id="ini-agua-barra" class="block h-full rounded-full bg-sky-400" style="width:0%"></span></span>
+        <button onclick="sumarAgua(250)" class="mini w-full h-8 mt-0.5 rounded-lg bg-sky-400/90 hover:bg-sky-300 text-slate-950 text-xs font-bold">+250 ml</button>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="ini-entreno" onclick="mostrarPestana('entreno')" class="ini-tarjeta ini-verde text-left">
+        <span class="block text-[12px] text-slate-400 font-semibold">🏋️ Entreno</span>
+        <b id="ini-entreno-num" class="block text-lg font-extrabold text-slate-50 leading-tight">Descanso</b>
+        <span id="ini-entreno-texto" class="block text-[11px] text-slate-400 leading-tight">Toca para entrenar</span>
+      </button>
+      <button id="ini-semana-caja" onclick="mostrarPestana('entreno')" class="ini-tarjeta ini-verde text-left">
+        <span class="block text-[12px] text-slate-400 font-semibold">📅 Esta semana</span>
+        <b id="ini-semana-num" class="block text-lg font-extrabold text-slate-50 leading-tight">0 entrenos</b>
+        <span id="ini-semana-texto" class="block text-[11px] text-slate-400 leading-tight"></span>
+      </button>
+    </div>
+    <div id="ini-grafica" class="ini-tarjeta">
+      <div class="flex items-baseline justify-between"><span class="text-[12px] text-slate-400 font-semibold">🍽️ Calorías, últimos 7 días</span><span id="ini-media" class="text-[11px] text-slate-500"></span></div>
+      <div id="ini-barras" class="grid grid-cols-7 gap-1.5 items-end h-24 mt-2"></div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="mostrarPestana('nutri'); setTimeout(() => { try { abrirAnadirComida(); } catch (e) { /* nada */ } }, 250)" class="mini h-11 rounded-2xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm">+ Añadir comida</button>
+      <button onclick="mostrarPestana('entreno')" class="mini h-11 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm">🏋️ Entrenar</button>
+    </div>
+  </section>
+
   <!-- BLOQUE 1: NUTRICIÓN / MACROS -->
   <section id="seccion-nutri" class="nutri-minima bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-2">
     <div class="flex justify-between items-center">
@@ -4570,6 +4636,7 @@
       document.getElementById('resumen-kcal').textContent = `${Math.round(totals.kcal)} / ${TARGETS.kcal} kcal`;
       try { document.getElementById('btn-hoy').classList.toggle('es-hoy', fechaSeleccionada() === hoy()); } catch (e) { /* nada */ }   // NUEVO v81
       try { pintarHero(totals); } catch (e) { /* nada */ }   // NUEVO v84
+      try { if (!document.getElementById('seccion-inicio').classList.contains('hidden')) pintarInicio(); } catch (e) { /* nada */ }   // NUEVO v96
       try { if (!document.getElementById('seccion-peso').classList.contains('hidden')) pintarPeso(); if (!document.getElementById('seccion-ajustes').classList.contains('hidden')) pintarAjustesStats(); } catch (e) { /* nada */ }
       document.getElementById('barras-macros').innerHTML =
         barra('Calorías', Math.round(totals.kcal), TARGETS.kcal, 'kcal', 'bg-sky-400') +
@@ -5474,6 +5541,101 @@
           <div class="h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${Math.min(100, v / o * 100).toFixed(0)}%;background:${c}"></div></div>
           <p class="text-[12.5px] whitespace-nowrap"><b class="text-slate-100">${r1(v)}</b><span class="text-slate-500"> / ${o} g</span></p></div>`).join('');
     }
+    // ---------- NUEVO v96: RESUMEN DE INICIO ----------
+    // Solo lee lo que ya guardas (comidas, agua, peso, entrenos). No guarda nada nuevo.
+    function sumarFecha(fecha, dias) {
+      const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + dias);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function pintarInicio() {
+      const fecha = fechaSeleccionada(), esHoy = fecha === hoy();
+      // Saludo
+      try {
+        const nombre = (localStorage.getItem('ft4_userName') || '').replace(/^"|"$/g, '').trim();
+        const h = new Date().getHours();
+        const saludo = h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+        document.getElementById('ini-hola').textContent = `${saludo}${nombre ? ', ' + nombre : ''} 👋`;
+        const txtFecha = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('ini-fecha').textContent = (esHoy ? 'Hoy, ' : '') + txtFecha;
+      } catch (e) { /* nada */ }
+      // Calorías y macros
+      try {
+        const t = state.foods.filter(f => f.date === fecha).reduce((a, f) => ({ kcal: a.kcal + (f.kcal || 0), p: a.p + (f.p || 0), c: a.c + (f.c || 0), f: a.f + (f.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 });
+        const quedan = Math.round(TARGETS.kcal - t.kcal), pasado = quedan < 0;
+        document.getElementById('ini-kcal-etiqueta').textContent = pasado ? 'Te has pasado' : 'Te quedan';
+        document.getElementById('ini-kcal-num').textContent = Math.abs(quedan).toLocaleString('es-ES');
+        const pct = Math.max(0, Math.min(1, t.kcal / TARGETS.kcal)), R = 30, L = 2 * Math.PI * R;
+        document.getElementById('ini-anillo').innerHTML = `<svg width="78" height="78" viewBox="0 0 78 78" role="img" aria-label="${Math.round(pct * 100)}% de tus calorías"><circle cx="39" cy="39" r="${R}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+          <circle cx="39" cy="39" r="${R}" fill="none" stroke="${pasado ? '#fbbf24' : '#38bdf8'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(L * pct).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 39 39)"/>
+          <text x="39" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#e2e8f0">${Math.round(t.kcal)}</text><text x="39" y="51" text-anchor="middle" font-size="9.5" fill="#94a3b8">de ${TARGETS.kcal}</text></svg>`;
+        document.getElementById('ini-macros').innerHTML = [['Prot', t.p, TARGETS.p, '#fb7185'], ['Carb', t.c, TARGETS.c, '#fbbf24'], ['Grasa', t.f, TARGETS.f, '#a78bfa']].map(([n, v, o, c]) =>
+          `<span class="block min-w-0"><span class="block text-[10.5px] text-slate-400 font-semibold">${n}</span>
+            <span class="block h-1.5 my-0.5 bg-slate-800 rounded-full overflow-hidden"><span class="block h-full rounded-full" style="width:${Math.min(100, v / o * 100).toFixed(0)}%;background:${c}"></span></span>
+            <span class="block text-[11.5px] whitespace-nowrap"><b class="text-slate-100">${Math.round(v)}</b><span class="text-slate-500">/${o} g</span></span></span>`).join('');
+      } catch (e) { /* nada */ }
+      // Agua
+      try {
+        const ml = leerAgua()[fecha] || 0, meta = metaAgua();
+        document.getElementById('ini-agua-num').textContent = ml.toLocaleString('es-ES');
+        document.getElementById('ini-agua-meta').textContent = `/ ${meta.toLocaleString('es-ES')} ml`;
+        document.getElementById('ini-agua-barra').style.width = Math.min(100, ml / meta * 100).toFixed(0) + '%';
+      } catch (e) { /* nada */ }
+      // Peso
+      try {
+        const d = leerObjeto('ft4_bodyweight');
+        const fechas = Object.keys(d).filter(f => +d[f] > 0 && f <= fecha).sort();
+        const actual = fechas.length ? +d[fechas[fechas.length - 1]] : null, inicio = fechas.length ? +d[fechas[0]] : null;
+        const meta = metaPeso();
+        document.getElementById('ini-peso-num').textContent = actual ? r1(actual) : '—';
+        let txt = 'Toca para apuntar tu peso', pct = 0;
+        if (actual && meta) {
+          const falta = Math.abs(actual - meta);
+          pct = Math.max(0, Math.min(100, (1 - falta / (Math.abs(inicio - meta) || 1)) * 100));
+          txt = falta < 0.1 ? '🏆 ¡Meta conseguida!' : `Meta ${r1(meta)} kg · faltan ${r1(falta)}`;
+        } else if (actual) txt = 'Pon una 🎯 meta';
+        document.getElementById('ini-peso-barra').style.width = pct + '%';
+        document.getElementById('ini-peso-texto').textContent = txt;
+      } catch (e) { /* nada */ }
+      // Entreno del día y de la semana
+      try {
+        const deHoy = state.workouts.filter(w => w.date === fecha);
+        const ejercicios = new Set(deHoy.map(w => w.exKey)).size;
+        const series = deHoy.reduce((s, w) => s + (+w.sets || 1), 0);
+        const volumen = deHoy.reduce((s, w) => s + (+w.weight > 0 ? w.weight * (+w.sets || 1) * (+w.reps || 0) : 0), 0);
+        document.getElementById('ini-entreno-num').textContent = deHoy.length ? `${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}` : (esHoy ? 'Aún nada' : 'Descanso');
+        document.getElementById('ini-entreno-texto').textContent = deHoy.length ? `${series} series${volumen ? ' · ' + Math.round(volumen).toLocaleString('es-ES') + ' kg' : ''}` : 'Toca para entrenar';
+        const desde = sumarFecha(fecha, -6);
+        const diasSemana = new Set(state.workouts.filter(w => w.date >= desde && w.date <= fecha).map(w => w.date)).size;
+        document.getElementById('ini-semana-num').textContent = `${diasSemana} ${diasSemana === 1 ? 'día' : 'días'}`;
+        document.getElementById('ini-semana-texto').textContent = 'entrenados en los últimos 7';
+      } catch (e) { /* nada */ }
+      // Racha: días seguidos con algo apuntado (comida o entreno), contando hacia atrás
+      try {
+        const conAlgo = new Set([...state.foods.map(f => f.date), ...state.workouts.map(w => w.date)]);
+        let n = 0, dia = fecha;
+        if (!conAlgo.has(dia)) dia = sumarFecha(dia, -1);   // hoy aún sin apuntar no rompe la racha
+        while (conAlgo.has(dia) && n < 999) { n++; dia = sumarFecha(dia, -1); }
+        document.getElementById('ini-racha').textContent = `🔥 ${n} ${n === 1 ? 'día' : 'días'}`;
+      } catch (e) { /* nada */ }
+      // Calorías de los últimos 7 días (barras; la línea marca tu objetivo)
+      try {
+        const dias = [];
+        for (let i = 6; i >= 0; i--) dias.push(sumarFecha(fecha, -i));
+        const kcal = dias.map(d => totalesDelDia(d).kcal);
+        const tope = Math.max(TARGETS.kcal * 1.15, ...kcal) || 1;
+        const letras = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+        const conDatos = kcal.filter(k => k > 0);
+        document.getElementById('ini-media').textContent = conDatos.length ? `media ${Math.round(conDatos.reduce((a, b) => a + b, 0) / conDatos.length).toLocaleString('es-ES')} kcal` : '';
+        document.getElementById('ini-barras').innerHTML = dias.map((d, i) => {
+          const k = kcal[i], alto = k ? Math.max(4, k / tope * 100) : 0, pasado = k > TARGETS.kcal * 1.1, actual = d === fecha;
+          return `<span class="relative flex flex-col items-center justify-end h-full" title="${fechaBonita(d)}: ${Math.round(k)} kcal">
+            <span class="w-full flex items-end justify-center" style="height:78%"><span class="w-3/4 rounded-t-[4px] ${pasado ? 'bg-amber-400' : 'bg-sky-400'} ${actual ? '' : 'opacity-70'}" style="height:${alto.toFixed(0)}%"></span></span>
+            <span class="text-[10.5px] mt-1 ${actual ? 'text-slate-100 font-bold' : 'text-slate-500'}">${letras[new Date(d + 'T12:00:00').getDay()]}</span>
+          </span>`;
+        }).join('');
+      } catch (e) { /* nada */ }
+    }
+
     function abrirAnadirComida() {
       try {
         const sec = document.getElementById('seccion-nutri');
@@ -7664,6 +7826,7 @@
       guardar('ft4_water', datos);
       if (navigator.vibrate) navigator.vibrate(25);
       pintarAgua();
+      try { if (!document.getElementById('seccion-inicio').classList.contains('hidden')) pintarInicio(); } catch (e) { /* nada */ }
     }
     function pintarAgua() {
       const ml = leerAgua()[fechaSeleccionada()] || 0;
@@ -7741,7 +7904,7 @@
         if (lectorCodigo || controlesZXing || fresco.corriendo || ia.corriendo) return;  // cámara abierta: nada
         if (window.getSelection && String(window.getSelection())) return;              // seleccionando texto
         // MEJORADO v84: desliza entre las 4 pestañas
-        const i = PESTANAS.indexOf(document.body.dataset.pestana || 'nutri');
+        const i = PESTANAS.indexOf(document.body.dataset.pestana || 'inicio');
         if (dx < 0 && i < PESTANAS.length - 1) cambiarPestanaDeslizando(PESTANAS[i + 1], 'izq');
         else if (dx > 0 && i > 0) cambiarPestanaDeslizando(PESTANAS[i - 1], 'der');
       } catch (e) { /* nada */ }
@@ -7771,9 +7934,13 @@
     }
 
     // MEJORADO v84: 4 pestañas (Inicio = 'nutri', Entreno, Peso y Ajustes) con la barra abajo.
-    const PESTANAS = ['nutri', 'entreno', 'peso', 'ajustes'];
+    // MEJORADO v96: Inicio = resumen; 'nutri' (rótulo «Peso») enseña la comida y el peso juntos.
+    // 'peso' sigue valiendo: abre esa misma pestaña y baja hasta tu peso.
+    const PESTANAS = ['inicio', 'entreno', 'nutri', 'ajustes'];
     function mostrarPestana(cual) {
-      if (!PESTANAS.includes(cual)) cual = 'nutri';
+      let irAPeso = false;
+      if (cual === 'peso') { cual = 'nutri'; irAPeso = true; }
+      if (!PESTANAS.includes(cual)) cual = 'inicio';
       // NUEVO v68: si cambias de pestaña, se cierran los desplegables abiertos.
       if (document.getElementById('seccion-' + cual).classList.contains('hidden')) cerrarDesplegables();
       // Si dejas Inicio con la cámara abierta, la cerramos (no hace falta tenerla encendida).
@@ -7787,18 +7954,21 @@
         t.className = 'tab-abajo tab-' + p + (p === cual ? ' activa' : '');
         t.setAttribute('aria-current', p === cual ? 'page' : 'false');
       });
+      document.getElementById('seccion-peso').classList.toggle('hidden', cual !== 'nutri');
       document.body.dataset.pestana = cual;
-      try { if (cual === 'peso') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') { pintarAjustesStats(); pintarPerfil(); } } catch (e) { /* nada */ }
+      try { if (cual === 'inicio') pintarInicio(); } catch (e) { /* nada */ }
+      try { if (cual === 'nutri') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') { pintarAjustesStats(); pintarPerfil(); } } catch (e) { /* nada */ }
       // Ánimo al entrar en Entreno (no al abrir la app).
       if (cual === 'entreno' && document.getElementById('tab-entreno').dataset.listo) animar('inicio');
       document.getElementById('tab-entreno').dataset.listo = '1';
       try { localStorage.setItem('ft4_tab', cual); } catch (e) { /* nada */ }
       if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'smooth' });
       try { const zona = document.getElementById('contenido-app'); if (zona && zona.scrollTop > 120) zona.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* nada */ }
+      if (irAPeso) setTimeout(() => { try { document.getElementById('seccion-peso').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* nada */ } }, 60);
     }
 
-    let pestanaInicial = 'nutri';
-    try { pestanaInicial = localStorage.getItem('ft4_tab') || 'nutri'; } catch (e) { /* nada */ }
+    let pestanaInicial = 'inicio';
+    try { pestanaInicial = localStorage.getItem('ft4_tab') || 'inicio'; } catch (e) { /* nada */ }
     mostrarPestana(pestanaInicial);
 
     document.getElementById('fecha-input').value = hoy();
@@ -8276,7 +8446,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v95';
+    const VERSION_APP = 'v96';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
