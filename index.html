@@ -737,11 +737,12 @@
     html body #desplegables-entreno:not(.mostrar-todo) > details:not([open]) .caja-dato { display: none; }
     html body .sin-registros { visibility: hidden; }
     /* v89: IA postura arriba (fila ancha) y Descanso solo, a todo el ancho */
-    html body #cajitas-ia { display: block; }
-    html body #cajitas-ia > #panel-ia { scroll-margin-top: 0.5rem; }
-    html body #cajitas-ia > #panel-ia:not([open]) > summary.caja-boton { flex-direction: row; justify-content: center; gap: 10px; min-height: 50px; }
-    html body #cajitas-ia > #panel-ia:not([open]) .caja-icono { font-size: 24px; margin: 0; }
-    html body #cajitas-ia > #panel-ia[open] { padding-left: 0.4rem; padding-right: 0.4rem; }
+    html body #cajitas-ia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+    html body #cajitas-ia > details { scroll-margin-top: 0.5rem; }
+    html body #cajitas-ia > details[open] { grid-column: 1 / -1; padding-left: 0.4rem; padding-right: 0.4rem; }
+    html body #cajitas-ia > details:not([open]) > summary.caja-boton { flex-direction: row; justify-content: center; gap: 8px; min-height: 50px; }
+    html body #cajitas-ia > details:not([open]) .caja-icono { font-size: 22px; margin: 0; }
+    html body #cajitas-ia > details:not([open]) .caja-dato { display: none; }
     html body #desplegables-entreno#desplegables-entreno > details#desplegable-descanso:not([open]) { grid-column: 1 / -1; }
     /* v87: en Inicio se quitan ¿Qué como?, Mi semana, Combos y Repetir ayer; quedan Escanear y Mis alimentos */
     html body #cajitas-nutri-arriba > details[data-quitada] { display: none !important; }
@@ -1046,6 +1047,26 @@
   <section id="seccion-entreno" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
     <!-- MOVIDO v89: IA postura arriba del todo en Entreno -->
     <div id="cajitas-ia" class="cajitas">
+    <!-- NUEVO v93: IA MEDIDAS (independiente de IA postura). Mídete antes de entrenar. -->
+    <details id="panel-medidas-ia" ontoggle="if (this.open) pintarHistorialMedidasIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
+      <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📐</span><span class="caja-texto">IA medidas</span><span class="caja-dato" id="medidas-ia-dato">antes de entrenar</span></summary>
+      <div class="space-y-1.5 pt-2">
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="boton-foto h-10 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center justify-center text-center leading-tight px-1">
+            1️⃣ Foto de frente
+            <input id="ia-medidas-input" type="file" accept="image/*" class="hidden" onchange="medirCuerpoIA(this, 'frente')" />
+          </label>
+          <label id="ia-medidas-perfil-boton" class="boton-foto h-10 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center justify-center text-center leading-tight px-1 opacity-50">
+            2️⃣ De perfil (más exacto)
+            <input id="ia-medidas-perfil" type="file" accept="image/*" class="hidden" onchange="medirCuerpoIA(this, 'perfil')" />
+          </label>
+        </div>
+        <p id="ia-medidas-aviso" class="text-[10.5px] text-slate-400 leading-snug">Mídete antes de entrenar (en frío, sin bombeo). Cuerpo entero de la cabeza a los pies, ropa ajustada y brazos un poco separados. Usa tu altura de Ajustes → Perfil como escala. Son <b>estimaciones</b> (±5–10 %): sirven para ver cómo cambias, no sustituyen la cinta métrica.</p>
+        <canvas id="ia-medidas-lienzo" class="hidden w-full max-h-[55svh] object-contain rounded-xl bg-black"></canvas>
+        <div id="ia-medidas-resultado" class="empty:hidden"></div>
+        <div id="ia-medidas-historial" class="empty:hidden"></div>
+      </div>
+    </details>
     <details id="panel-ia" ontoggle="if (!this.open) pararIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">🤖</span><span class="caja-texto">IA postura</span><span class="caja-dato">cuenta reps y corrige</span></summary>
       <div class="space-y-1.5 pt-2">
@@ -4395,6 +4416,14 @@
       [23, 'left_hip'], [24, 'right_hip'], [25, 'left_knee'], [26, 'right_knee'], [27, 'left_ankle'], [28, 'right_ankle'],
       [29, 'left_heel'], [30, 'right_heel'], [31, 'left_foot_index'], [32, 'right_foot_index']];
     let motorIA = '';
+    function mpAPuntos(puntos, w, h) {
+      return MP_NOMBRES.map(([i, name]) => {
+        const q = puntos[i];
+        const fuera = q.x < -0.02 || q.x > 1.02 || q.y < -0.02 || q.y > 1.02;
+        const vis = typeof q.visibility === 'number' && q.visibility > 0 ? q.visibility : 0.9;
+        return { name, x: q.x * w, y: q.y * h, score: fuera ? 0.1 : vis };
+      });
+    }
     async function crearDetectorMediaPipe() {
       const vision = await import(MP_BASE + '/vision_bundle.mjs');
       const archivos = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
@@ -4405,6 +4434,7 @@
       catch (e) { gpu = false; lm = await vision.PoseLandmarker.createFromOptions(archivos, opciones('CPU')); }
       motorIA = 'MediaPipe Heavy' + (gpu ? ' · GPU' : '');
       let modo = 'VIDEO', ultimoT = 0;
+      const aPuntos = mpAPuntos;
       return {
         async estimatePoses(src) {
           const esVideo = typeof HTMLVideoElement !== 'undefined' && src instanceof HTMLVideoElement;
@@ -4417,12 +4447,7 @@
           else r = lm.detect(src);
           const puntos = r && r.landmarks && r.landmarks[0];
           if (!puntos) return [];
-          return [{ keypoints: MP_NOMBRES.map(([i, name]) => {
-            const q = puntos[i];
-            const fuera = q.x < -0.02 || q.x > 1.02 || q.y < -0.02 || q.y > 1.02;
-            const vis = typeof q.visibility === 'number' && q.visibility > 0 ? q.visibility : 0.9;
-            return { name, x: q.x * w, y: q.y * h, score: fuera ? 0.1 : vis };
-          }) }];
+          return [{ keypoints: aPuntos(puntos, w, h) }];
         }
       };
     }
@@ -6540,6 +6565,250 @@
         pintarEvolucion();
       } catch (e) { /* nada */ }
     }
+    // ---------- NUEVO v93: IA MEDIDAS (independiente de IA postura) ----------
+    // Su propia IA: MediaPipe Pose Landmarker Heavy en modo FOTO con silueta (máscara del cuerpo).
+    // 1) Foto de frente -> anchos (hombros, pecho, cintura, cadera) y largos (brazo, pierna, torso).
+    // 2) Foto de perfil (opcional) -> fondo del cuerpo; con ancho + fondo el contorno es mucho más exacto.
+    // Tu altura (Perfil) es la regla: cm por píxel. Todo en el móvil; las fotos no se guardan.
+    let promesaMedidasIA = null;
+    function cargarIAMedidas() {
+      if (!promesaMedidasIA) {
+        promesaMedidasIA = (async () => {
+          const vision = await import(MP_BASE + '/vision_bundle.mjs');
+          const archivos = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+          const op = delegate => ({ baseOptions: { modelAssetPath: MP_MODELO, delegate }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true });
+          try { return await vision.PoseLandmarker.createFromOptions(archivos, op('GPU')); }
+          catch (e) { return await vision.PoseLandmarker.createFromOptions(archivos, op('CPU')); }
+        })().catch(e => { promesaMedidasIA = null; throw e; });
+      }
+      return promesaMedidasIA;
+    }
+    async function siluetaIA(img) {
+      const lm = await cargarIAMedidas();
+      const r = lm.detect(img);
+      const puntos = r && r.landmarks && r.landmarks[0];
+      let mascara = null;
+      const m = r && r.segmentationMasks && r.segmentationMasks[0];
+      if (m) { try { mascara = { datos: m.getAsFloat32Array().slice(), ancho: m.width, alto: m.height }; } catch (e) { /* sin máscara */ } try { m.close(); } catch (e) { /* nada */ } }
+      return { kp: puntos ? mpAPuntos(puntos, img.width, img.height) : null, mascara };
+    }
+    let medidaFrente = null;   // resultado de la foto de frente (espera la de perfil)
+    const NOMBRES_MEDIDA_IA = { hombros: 'Hombros (ancho)', pecho: 'Pecho (ancho)', cintura: 'Cintura (ancho)', cadera: 'Cadera (ancho)',
+      pechoF: 'Pecho (fondo)', cinturaF: 'Cintura (fondo)', caderaF: 'Cadera (fondo)',
+      brazo: 'Brazo (largo)', pierna: 'Pierna (largo)', torso: 'Torso (largo)', pechoC: 'Contorno pecho', cinturaC: 'Contorno cintura', caderaC: 'Contorno cadera' };
+    function contornoOvalo(ancho, prof) {   // Ramanujan: perímetro de una elipse
+      const a = ancho / 2, b = prof / 2;
+      return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    }
+    function avisoMedidasIA(t, tipo) {
+      const p = document.getElementById('ia-medidas-aviso');
+      p.className = 'text-[10.5px] leading-snug ' + ({ error: 'text-rose-400', ok: 'text-emerald-400', aviso: 'text-amber-300' }[tipo] || 'text-slate-400');
+      p.textContent = t;
+    }
+    // Escala y herramientas comunes a las dos fotos.
+    function baseSiluetaIA(kp, mascara, w, h, alturaCm, vista) {
+      const P = n => puntoIA(kp, n);
+      const media = arr => { const v = arr.filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const hombrosV = ['left_shoulder', 'right_shoulder'].map(P).filter(Boolean), caderasV = ['left_hip', 'right_hip'].map(P).filter(Boolean);
+      const nariz = P('nose') || P('left_ear') || P('right_ear');
+      if (!nariz || !hombrosV.length || !caderasV.length) return { error: 'No te veo entero: que salgan cabeza, hombros y caderas.' };
+      const pies = ['left_heel', 'right_heel', 'left_foot_index', 'right_foot_index', 'left_ankle', 'right_ankle'].map(P).filter(Boolean);
+      if (!pies.length) return { error: 'No se te ven los pies: aléjate para salir de la cabeza a los pies.' };
+      const yHombro = media(hombrosV.map(p => p.y)), yCadera = media(caderasV.map(p => p.y));
+      const cx = media(hombrosV.concat(caderasV).map(p => p.x));
+      const tronco = yCadera - yHombro;
+      if (tronco <= 0) return { error: 'Ponte de pie y recto.' };
+      const hi = P('left_shoulder'), hd = P('right_shoulder');
+      const anchoHombrosJ = hi && hd ? distIA(hi, hd) : 0;
+      if (vista === 'frente' && anchoHombrosJ < tronco * 0.45) return { error: 'Parece que estás de lado: para esta foto ponte de frente.' };
+      if (vista === 'perfil' && anchoHombrosJ > tronco * 0.35) return { error: 'Para esta foto ponte de perfil (de lado) a la cámara.' };
+      // De pie y con las piernas rectas: si no, la altura en la foto no es tu altura y todo saldría mal.
+      for (const l of ['left', 'right']) {
+        const c = P(l + '_hip'), r = P(l + '_knee'), t = P(l + '_ankle');
+        if (c && r && t && anguloIA(c, r, t) < 160) return { error: 'Ponte de pie, recto y con las piernas estiradas (casi juntas).' };
+      }
+      if (!mascara) return { error: 'No pude sacar tu silueta. Prueba con más luz y un fondo más liso.' };
+      const M = (x, y) => {
+        const mx = Math.round(x * mascara.ancho / w), my = Math.round(y * mascara.alto / h);
+        if (mx < 0 || my < 0 || mx >= mascara.ancho || my >= mascara.alto) return false;
+        return mascara.datos[my * mascara.ancho + mx] > 0.5;
+      };
+      let yCabeza = nariz.y - 0.6 * (yHombro - nariz.y);
+      const pasoY = Math.max(1, h / 400);
+      for (let y = 0; y < nariz.y; y += pasoY) {
+        let hay = false;
+        for (let dx = -0.05 * w; dx <= 0.05 * w; dx += Math.max(1, w / 200)) { if (M(nariz.x + dx, y)) { hay = true; break; } }
+        if (hay) { yCabeza = y; break; }
+      }
+      const yPies = Math.max(...pies.map(p => p.y));
+      const altoPx = yPies - yCabeza;
+      if (altoPx < h * 0.35) return { error: 'Sales muy pequeño en la foto: acércate un poco (que sigas entero).' };
+      const anchoFila = (y, limite) => {
+        if (!M(cx, y)) return null;
+        const paso = Math.max(1, w / 600);
+        let iz = cx, de = cx, tocado = false;
+        while (M(iz - paso, y)) { iz -= paso; if (cx - iz > limite) { tocado = true; break; } }
+        while (M(de + paso, y)) { de += paso; if (de - cx > limite) { tocado = true; break; } }
+        return { px: de - iz, tocado };
+      };
+      const elegir = (desde, hasta, limite, cual) => {
+        const v = [];
+        for (let i = 0; i <= 12; i++) { const f = desde + (hasta - desde) * i / 12; const r = anchoFila(yHombro + f * tronco, limite); if (r) v.push(Object.assign({ f, y: yHombro + f * tronco }, r)); }
+        if (!v.length) return null;
+        return v.reduce((a, b) => (cual === 'min' ? b.px < a.px : b.px > a.px) ? b : a);
+      };
+      return { P, M, w, h, cx, yHombro, yCadera, tronco, anchoHombrosJ, cmPx: alturaCm / altoPx, yCabeza, yPies, anchoFila, elegir };
+    }
+    function calcularMedidasIA(kp, mascara, w, h, alturaCm) {
+      const b = baseSiluetaIA(kp, mascara, w, h, alturaCm, 'frente');
+      if (b.error) return b;
+      const { P } = b;
+      const anchoCad = distIA(P('left_hip'), P('right_hip'));
+      const zonas = {
+        hombros: b.elegir(0.04, 0.10, b.anchoHombrosJ * 0.75, 'max'),
+        pecho: b.elegir(0.25, 0.32, b.anchoHombrosJ * 0.6, 'max'),
+        cintura: b.elegir(0.55, 0.85, Math.max(anchoCad, b.anchoHombrosJ * 0.6) * 0.9, 'min'),
+        cadera: b.elegir(0.95, 1.2, anchoCad * 1.25, 'max')
+      };
+      const largo = (a, c, d) => { const A = P(a), B = P(c), C = P(d); return A && B && C ? distIA(A, B) + distIA(B, C) : null; };
+      const media = arr => { const v = arr.filter(Boolean); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+      const cm = px => px ? Math.round(px * b.cmPx * 10) / 10 : null;
+      const m = {};
+      Object.keys(zonas).forEach(k => { if (zonas[k]) m[k] = cm(zonas[k].px); });
+      // Brazos en cruz o pegados: el ancho de hombros por silueta no vale; usamos las articulaciones (+20 % de deltoides)
+      if (!m.hombros || (zonas.hombros && zonas.hombros.tocado)) m.hombros = cm(b.anchoHombrosJ * 1.2);
+      m.brazo = cm(media([largo('left_shoulder', 'left_elbow', 'left_wrist'), largo('right_shoulder', 'right_elbow', 'right_wrist')]));
+      m.pierna = cm(media([largo('left_hip', 'left_knee', 'left_ankle'), largo('right_hip', 'right_knee', 'right_ankle')]));
+      m.torso = cm(b.tronco);
+      // Sin foto de perfil: fondo supuesto (proporción típica). Con perfil se cambia por el real.
+      if (m.pecho) m.pechoC = Math.round(contornoOvalo(m.pecho, m.pecho * 0.72));
+      if (m.cintura) m.cinturaC = Math.round(contornoOvalo(m.cintura, m.cintura * 0.75));
+      if (m.cadera) m.caderaC = Math.round(contornoOvalo(m.cadera, m.cadera * 0.78));
+      const fr = {}; ['pecho', 'cintura', 'cadera'].forEach(k => { if (zonas[k]) fr[k] = zonas[k].f; });
+      return { medidas: m, fracciones: fr, brazosPegados: ['pecho', 'cintura', 'cadera'].some(k => zonas[k] && zonas[k].tocado),
+        lineas: ['hombros', 'pecho', 'cintura', 'cadera'].map(k => zonas[k] && zonas[k].y), base: b };
+    }
+    function calcularPerfilIA(kp, mascara, w, h, alturaCm, frente) {
+      const b = baseSiluetaIA(kp, mascara, w, h, alturaCm, 'perfil');
+      if (b.error) return b;
+      const m = Object.assign({}, frente.medidas), lineas = [null];
+      ['pecho', 'cintura', 'cadera'].forEach(k => {
+        const f = frente.fracciones[k];
+        if (f == null || !m[k]) { lineas.push(null); return; }
+        const r = b.anchoFila(b.yHombro + f * b.tronco, b.tronco * 0.6);
+        lineas.push(r ? b.yHombro + f * b.tronco : null);
+        if (!r) return;
+        const fondo = Math.round(r.px * b.cmPx * 10) / 10;
+        if (fondo < m[k] * 0.4 || fondo > m[k] * 1.3) return;   // valor raro: nos quedamos con la estimación
+        m[k + 'F'] = fondo;
+        m[k + 'C'] = Math.round(contornoOvalo(m[k], fondo));
+      });
+      return { medidas: m, conPerfil: true, lineas, base: b };
+    }
+    async function medirCuerpoIA(input, vista) {
+      const archivo = input.files && input.files[0];
+      input.value = '';
+      if (!archivo) return;
+      const altura = (leerPerfil() || {}).altura;
+      if (!altura) { avisoMedidasIA('Primero pon tu altura en Ajustes → Perfil → Mis datos: es la regla para medir.', 'error'); return; }
+      if (vista === 'perfil' && !medidaFrente) { avisoMedidasIA('Primero la foto de frente (1️⃣), luego la de perfil.', 'aviso'); return; }
+      avisoMedidasIA(promesaMedidasIA ? 'Midiendo…' : 'Preparando la IA de medidas (solo la primera vez, unos 35 MB)…', 'aviso');
+      try {
+        const original = await abrirImagen(archivo);
+        const img = fotoALienzo(original, 1280, false);
+        URL.revokeObjectURL(original.src);
+        let r;
+        try { r = await siluetaIA(img); }
+        catch (e) { avisoMedidasIA('No se pudo descargar la IA de medidas (¿sin internet?). Prueba más tarde.', 'error'); return; }
+        if (!r.kp) { avisoMedidasIA('No te encuentro en la foto: cuerpo entero y con buena luz.', 'error'); return; }
+        const res = vista === 'frente' ? calcularMedidasIA(r.kp, r.mascara, img.width, img.height, altura)
+          : calcularPerfilIA(r.kp, r.mascara, img.width, img.height, altura, medidaFrente);
+        if (res.error) { avisoMedidasIA(res.error, 'error'); return; }
+        dibujarMedidasIA(img, r.mascara, res);
+        if (vista === 'frente') { medidaFrente = res; document.getElementById('ia-medidas-perfil-boton').classList.remove('opacity-50'); }
+        else medidaFrente = Object.assign({}, medidaFrente, { medidas: res.medidas, conPerfil: true });
+        pintarResultadoMedidasIA(medidaFrente);
+        avisoMedidasIA(res.brazosPegados ? '⚠️ Tenías los brazos pegados al cuerpo: sepáralos un poco para que el ancho sea más exacto.'
+          : vista === 'frente' ? '✓ Frente medido. Para contornos más exactos, haz ahora la foto 2️⃣ de perfil (o guarda ya).'
+          : '✓ Perfil medido: contornos calculados con tu ancho y tu fondo reales.', res.brazosPegados ? 'aviso' : 'ok');
+      } catch (e) { avisoMedidasIA('No se pudo analizar la foto. Prueba con otra.', 'error'); }
+    }
+    function dibujarMedidasIA(img, mascara, res) {
+      const lienzo = document.getElementById('ia-medidas-lienzo');
+      lienzo.width = img.width; lienzo.height = img.height;
+      const ctx = lienzo.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      if (mascara) {   // silueta en verde suave
+        try {
+          const capa = ctx.getImageData(0, 0, img.width, img.height);
+          for (let y = 0; y < img.height; y++) {
+            const my = Math.min(mascara.alto - 1, Math.round(y * mascara.alto / img.height));
+            for (let x = 0; x < img.width; x++) {
+              const mx = Math.min(mascara.ancho - 1, Math.round(x * mascara.ancho / img.width));
+              if (mascara.datos[my * mascara.ancho + mx] > 0.5) { const i = (y * img.width + x) * 4; capa.data[i + 1] = Math.min(255, capa.data[i + 1] + 50); }
+            }
+          }
+          ctx.putImageData(capa, 0, 0);
+        } catch (e) { /* nada */ }
+      }
+      ctx.lineWidth = Math.max(2, img.width / 250);
+      const colores = ['#38bdf8', '#a78bfa', '#fbbf24', '#f472b6'];
+      res.lineas.forEach((y, i) => { if (y == null) return; ctx.strokeStyle = colores[i]; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(img.width, y); ctx.stroke(); });
+      const b = res.base;
+      ctx.setLineDash([8, 6]); ctx.strokeStyle = '#34d399';
+      [b.yCabeza, b.yPies].forEach(y => { ctx.beginPath(); ctx.moveTo(b.cx - img.width * 0.2, y); ctx.lineTo(b.cx + img.width * 0.2, y); ctx.stroke(); });
+      ctx.setLineDash([]);
+      lienzo.classList.remove('hidden');
+    }
+    function pintarResultadoMedidasIA(res) {
+      const m = res.medidas, n = v => String(v).replace('.', ',') + ' cm';
+      const filas = Object.keys(NOMBRES_MEDIDA_IA).filter(k => m[k] != null).map(k => {
+        const aprox = /C$/.test(k) && !m[k.slice(0, -1) + 'F'] ? '≈ ' : '';
+        return `<div class="flex justify-between gap-2"><span class="text-slate-400">${aprox}${NOMBRES_MEDIDA_IA[k]}</span><b class="tabular-nums">${n(m[k])}</b></div>`;
+      }).join('');
+      const v = m.hombros && m.cintura ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Forma en V (hombros ÷ cintura)</span><b>${(m.hombros / m.cintura).toFixed(2).replace('.', ',')}</b></div>` : '';
+      const nota = res.conPerfil ? '' : '<p class="text-[10px] text-slate-500 pt-0.5">≈ contorno sin foto de perfil: fondo supuesto. Con la foto 2️⃣ sale más exacto.</p>';
+      document.getElementById('ia-medidas-resultado').innerHTML = `<div class="rec-caja text-[11px] space-y-0.5">${filas}${v}${nota}
+        <button onclick="guardarMedidasIA()" class="mini w-full h-8 mt-1 bg-sky-500 text-slate-950 font-semibold rounded-lg text-[11px]">💾 Guardar en mi historial</button></div>`;
+    }
+    function guardarMedidasIA() {
+      try {
+        if (!medidaFrente) return;
+        const datos = leerObjeto('ft4_aiMeasures');
+        datos[fechaSeleccionada()] = Object.assign({}, medidaFrente.medidas, { perfil: !!medidaFrente.conPerfil });
+        localStorage.setItem('ft4_aiMeasures', JSON.stringify(datos));
+        medidaFrente = null;
+        document.getElementById('ia-medidas-perfil-boton').classList.add('opacity-50');
+        document.getElementById('ia-medidas-resultado').innerHTML = '';
+        document.getElementById('ia-medidas-lienzo').classList.add('hidden');
+        avisoMedidasIA('✓ Guardado en tu historial de medidas. ¡A entrenar! 💪', 'ok');
+        pintarHistorialMedidasIA();
+        try { programarAutoRespaldo(); } catch (e) { /* nada */ }
+      } catch (e) { /* nada */ }
+    }
+    function borrarMedidaIA(fecha) {
+      try { const d = leerObjeto('ft4_aiMeasures'); delete d[fecha]; localStorage.setItem('ft4_aiMeasures', JSON.stringify(d)); pintarHistorialMedidasIA(); } catch (e) { /* nada */ }
+    }
+    function pintarHistorialMedidasIA() {
+      const caja = document.getElementById('ia-medidas-historial');
+      if (!caja) return;
+      const d = leerObjeto('ft4_aiMeasures');
+      const fechas = Object.keys(d).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort().reverse();
+      try {
+        const dato = document.getElementById('medidas-ia-dato');
+        if (dato) dato.textContent = fechas.length ? `última: ${fechaCorta(fechas[0])}` : 'antes de entrenar';
+      } catch (e) { /* nada */ }
+      if (!fechas.length) { caja.innerHTML = ''; return; }
+      const dif = (a, b) => a != null && b != null ? (a - b > 0 ? '+' : '') + (Math.round((a - b) * 10) / 10).toString().replace('.', ',') : '';
+      const filas = fechas.slice(0, 6).map((f, i) => {
+        const m = d[f] || {}, ant = d[fechas[i + 1]] || {};
+        const c = k => m[k] != null ? `${String(m[k]).replace('.', ',')}${ant[k] != null ? ` <span class="text-slate-500">(${dif(m[k], ant[k])})</span>` : ''}` : '—';
+        return `<tr><td class="pr-1 text-slate-400 whitespace-nowrap">${escaparHTML(fechaCorta(f))}</td><td>${c('hombros')}</td><td>${c('cinturaC')}</td><td>${c('caderaC')}</td>
+          <td><button onclick="borrarMedidaIA('${f}')" title="Borrar" class="text-slate-500 px-1">✕</button></td></tr>`;
+      }).join('');
+      caja.innerHTML = `<p class="text-[10.5px] text-slate-500 pt-1">📐 Historial (cm)</p><table class="w-full text-[11px] tabular-nums"><thead><tr class="text-slate-500 text-left"><th></th><th>Hombros</th><th>Cintura</th><th>Cadera</th><th></th></tr></thead><tbody>${filas}</tbody></table>`;
+    }
+    setTimeout(() => { try { pintarHistorialMedidasIA(); } catch (e) { /* nada */ } }, 0);
     // Serie de puntos [{ fecha, valor }] según el tipo elegido.
     function serieEvolucion() {
       if (tipoEvolucion === 'peso') {
@@ -7324,7 +7593,7 @@
     setTimeout(() => { try { pintarCadena(); } catch (e) { /* nada */ } }, 0);   // NUEVO v79
     try { pintarMusica(); } catch (e) { /* nada */ }
 
-    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain', 'ft4_weightGoal', 'ft4_profile'];
+    const CLAVES_DATOS = ['ft4_foods', 'ft4_workouts', 'ft4_customFoods', 'ft4_targets', 'ft4_water', 'ft4_waterGoal', 'ft4_rest', 'ft4_userName', 'ft4_voiceEnabled', 'ft4_feeling', 'ft4_combos', 'ft4_exNotes', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_portions', 'ft4_bodyweight', 'ft4_measures', 'ft4_routines', 'ft4_activeRoutine', 'ft4_reminders', 'ft4_chain', 'ft4_weightGoal', 'ft4_profile', 'ft4_aiMeasures'];
     // ARREGLO v69: estas claves se guardan como texto normal (no JSON). Antes, al exportar o
     // restaurar el respaldo, el nombre se perdía porque JSON.parse('Jhovanny') fallaba.
     const CLAVES_TEXTO = ['ft4_userName', 'ft4_music', 'ft4_musicApp', 'ft4_musicPkg', 'ft4_weightGoal'];
@@ -7461,7 +7730,7 @@
         if (!await confirmar('¿Sustituir tus datos actuales por los de esta copia?')) return;
         CLAVES_DATOS.forEach(clave => {
           // Las copias antiguas no traen el agua: en ese caso dejamos la que ya tienes.
-          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain' || clave === 'ft4_weightGoal' || clave === 'ft4_profile') && !(clave in copia.datos)) return;
+          if ((clave.startsWith('ft4_water') || clave === 'ft4_rest' || clave === 'ft4_userName' || clave === 'ft4_voiceEnabled' || clave === 'ft4_feeling' || clave === 'ft4_combos' || clave === 'ft4_exNotes' || clave === 'ft4_music' || clave === 'ft4_musicApp' || clave === 'ft4_musicPkg' || clave === 'ft4_portions' || clave === 'ft4_bodyweight' || clave === 'ft4_measures' || clave === 'ft4_routines' || clave === 'ft4_activeRoutine' || clave === 'ft4_reminders' || clave === 'ft4_chain' || clave === 'ft4_weightGoal' || clave === 'ft4_profile' || clave === 'ft4_aiMeasures') && !(clave in copia.datos)) return;
           escribirClaveCopia(clave, copia.datos[clave]);
         });
         location.reload(); // recarga la app con los datos recuperados
@@ -7623,7 +7892,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v92';
+    const VERSION_APP = 'v93';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
