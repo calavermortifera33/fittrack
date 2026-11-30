@@ -1051,17 +1051,27 @@
     <details id="panel-medidas-ia" ontoggle="if (this.open) pintarHistorialMedidasIA()" class="bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📐</span><span class="caja-texto">IA medidas</span><span class="caja-dato" id="medidas-ia-dato">antes de entrenar</span></summary>
       <div class="space-y-1.5 pt-2">
-        <div class="grid grid-cols-2 gap-1.5">
-          <label class="boton-foto h-10 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center justify-center text-center leading-tight px-1">
-            1️⃣ Foto de frente
-            <input id="ia-medidas-input" type="file" accept="image/*" class="hidden" onchange="medirCuerpoIA(this, 'frente')" />
+        <!-- MEJORADO v94: «Preciso» = 12 tomas con la cámara y mediana; «Fotos» admite varias a la vez -->
+        <div class="grid grid-cols-[1fr_1.35fr_1fr] gap-1.5 items-center text-[11px]">
+          <span class="font-semibold text-slate-200">1️⃣ De frente</span>
+          <button onclick="medirPrecisoIA('frente')" class="boton-foto h-9 rounded-lg font-semibold">🎥 Preciso</button>
+          <label class="mini h-9 rounded-lg bg-slate-800 border border-slate-700 cursor-pointer flex items-center justify-center">📷 Fotos
+            <input id="ia-medidas-input" type="file" accept="image/*" multiple class="hidden" onchange="medirCuerpoIA(this, 'frente')" />
           </label>
-          <label id="ia-medidas-perfil-boton" class="boton-foto h-10 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center justify-center text-center leading-tight px-1 opacity-50">
-            2️⃣ De perfil (más exacto)
-            <input id="ia-medidas-perfil" type="file" accept="image/*" class="hidden" onchange="medirCuerpoIA(this, 'perfil')" />
+          <span id="ia-medidas-perfil-boton" class="font-semibold text-slate-200 opacity-50">2️⃣ De perfil</span>
+          <button onclick="medirPrecisoIA('perfil')" class="boton-foto h-9 rounded-lg font-semibold">🎥 Preciso</button>
+          <label class="mini h-9 rounded-lg bg-slate-800 border border-slate-700 cursor-pointer flex items-center justify-center">📷 Fotos
+            <input id="ia-medidas-perfil" type="file" accept="image/*" multiple class="hidden" onchange="medirCuerpoIA(this, 'perfil')" />
           </label>
         </div>
-        <p id="ia-medidas-aviso" class="text-[10.5px] text-slate-400 leading-snug">Mídete antes de entrenar (en frío, sin bombeo). Cuerpo entero de la cabeza a los pies, ropa ajustada y brazos un poco separados. Usa tu altura de Ajustes → Perfil como escala. Son <b>estimaciones</b> (±5–10 %): sirven para ver cómo cambias, no sustituyen la cinta métrica.</p>
+        <div id="medidas-cam" class="hidden relative rounded-xl overflow-hidden bg-black w-full h-[62svh] min-h-[300px] max-h-[640px]">
+          <video id="medidas-video" playsinline muted autoplay class="absolute inset-0 w-full h-full object-contain"></video>
+          <div id="medidas-cuenta" class="absolute inset-0 grid place-items-center text-6xl font-extrabold text-white pointer-events-none" style="text-shadow:0 2px 12px #000"></div>
+          <div id="medidas-cam-texto" class="absolute top-1.5 left-1.5 right-1.5 bg-black/60 text-slate-100 text-[11px] px-2 py-1 rounded-lg pointer-events-none"></div>
+          <button onclick="girarCamaraMedidas()" title="Cambiar cámara" class="mini absolute bottom-1.5 right-12 bg-black/60 text-white text-sm w-9 h-9 rounded-full">🔄</button>
+          <button onclick="cancelarMedidaPrecisa()" title="Cancelar" class="mini absolute bottom-1.5 right-1.5 bg-black/60 text-white text-sm w-9 h-9 rounded-full">✕</button>
+        </div>
+        <p id="ia-medidas-aviso" class="text-[10.5px] text-slate-400 leading-snug">Mídete antes de entrenar (en frío, sin bombeo). Cuerpo entero de la cabeza a los pies, ropa ajustada y brazos un poco separados. Usa tu altura de Ajustes → Perfil como escala. Con <b>🎥 Preciso</b> apoya el móvil, aléjate y quédate quieto: hace 12 tomas y se queda con la mediana. Son <b>estimaciones</b> (±3–8 %): sirven para ver cómo cambias, no sustituyen la cinta métrica.</p>
         <canvas id="ia-medidas-lienzo" class="hidden w-full max-h-[55svh] object-contain rounded-xl bg-black"></canvas>
         <div id="ia-medidas-resultado" class="empty:hidden"></div>
         <div id="ia-medidas-historial" class="empty:hidden"></div>
@@ -6706,32 +6716,132 @@
       return { medidas: m, conPerfil: true, lineas, base: b };
     }
     async function medirCuerpoIA(input, vista) {
-      const archivo = input.files && input.files[0];
+      const archivos = input.files ? Array.from(input.files) : [];
       input.value = '';
-      if (!archivo) return;
+      if (!archivos.length) return;
       const altura = (leerPerfil() || {}).altura;
       if (!altura) { avisoMedidasIA('Primero pon tu altura en Ajustes → Perfil → Mis datos: es la regla para medir.', 'error'); return; }
       if (vista === 'perfil' && !medidaFrente) { avisoMedidasIA('Primero la foto de frente (1️⃣), luego la de perfil.', 'aviso'); return; }
-      avisoMedidasIA(promesaMedidasIA ? 'Midiendo…' : 'Preparando la IA de medidas (solo la primera vez, unos 35 MB)…', 'aviso');
+      avisoMedidasIA(promesaMedidasIA ? `Midiendo ${archivos.length > 1 ? archivos.length + ' fotos' : ''}…` : 'Preparando la IA de medidas (solo la primera vez, unos 35 MB)…', 'aviso');
       try {
-        const original = await abrirImagen(archivo);
-        const img = fotoALienzo(original, 1280, false);
-        URL.revokeObjectURL(original.src);
-        let r;
-        try { r = await siluetaIA(img); }
+        try { await cargarIAMedidas(); }
         catch (e) { avisoMedidasIA('No se pudo descargar la IA de medidas (¿sin internet?). Prueba más tarde.', 'error'); return; }
-        if (!r.kp) { avisoMedidasIA('No te encuentro en la foto: cuerpo entero y con buena luz.', 'error'); return; }
-        const res = vista === 'frente' ? calcularMedidasIA(r.kp, r.mascara, img.width, img.height, altura)
-          : calcularPerfilIA(r.kp, r.mascara, img.width, img.height, altura, medidaFrente);
-        if (res.error) { avisoMedidasIA(res.error, 'error'); return; }
-        dibujarMedidasIA(img, r.mascara, res);
-        if (vista === 'frente') { medidaFrente = res; document.getElementById('ia-medidas-perfil-boton').classList.remove('opacity-50'); }
-        else medidaFrente = Object.assign({}, medidaFrente, { medidas: res.medidas, conPerfil: true });
-        pintarResultadoMedidasIA(medidaFrente);
-        avisoMedidasIA(res.brazosPegados ? '⚠️ Tenías los brazos pegados al cuerpo: sepáralos un poco para que el ancho sea más exacto.'
-          : vista === 'frente' ? '✓ Frente medido. Para contornos más exactos, haz ahora la foto 2️⃣ de perfil (o guarda ya).'
-          : '✓ Perfil medido: contornos calculados con tu ancho y tu fondo reales.', res.brazosPegados ? 'aviso' : 'ok');
+        const tomas = [];
+        for (const f of Array.from(archivos).slice(0, 10)) {
+          try {
+            const original = await abrirImagen(f);
+            const img = fotoALienzo(original, 1920, false);   // MEJORADO v94: más resolución
+            URL.revokeObjectURL(original.src);
+            tomas.push(await medirTomaIA(img, vista, altura));
+          } catch (e) { tomas.push({ error: 'No se pudo abrir una de las fotos.' }); }
+        }
+        terminarMedidaIA(vista, tomas);
       } catch (e) { avisoMedidasIA('No se pudo analizar la foto. Prueba con otra.', 'error'); }
+    }
+    // Una toma (foto o fotograma): silueta + cálculo.
+    async function medirTomaIA(img, vista, altura) {
+      const r = await siluetaIA(img);
+      if (!r.kp) return { error: 'No te encuentro: cuerpo entero y con buena luz.' };
+      const res = vista === 'frente' ? calcularMedidasIA(r.kp, r.mascara, img.width, img.height, altura)
+        : calcularPerfilIA(r.kp, r.mascara, img.width, img.height, altura, medidaFrente);
+      if (!res.error) { res.img = img; res.mascara = r.mascara; }
+      return res;
+    }
+    // NUEVO v94: junta varias tomas -> mediana de cada medida (los fallos sueltos no cuentan) y ± de precisión.
+    function mediana(v) { const a = v.slice().sort((x, y) => x - y); const n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }
+    function terminarMedidaIA(vista, tomas) {
+      const buenas = tomas.filter(t => !t.error);
+      if (!buenas.length) {
+        const errores = tomas.map(t => t.error).filter(Boolean);
+        const comun = errores.sort((a, b) => errores.filter(x => x === b).length - errores.filter(x => x === a).length)[0];
+        avisoMedidasIA(comun || 'No se pudo medir. Prueba otra vez.', 'error');
+        return;
+      }
+      const claves = new Set(); buenas.forEach(t => Object.keys(t.medidas).forEach(k => claves.add(k)));
+      const medidas = {}, margen = {};
+      claves.forEach(k => {
+        const v = buenas.map(t => t.medidas[k]).filter(x => typeof x === 'number');
+        if (!v.length) return;
+        const med = mediana(v);
+        medidas[k] = /C$/.test(k) ? Math.round(med) : Math.round(med * 10) / 10;
+        if (v.length >= 3) margen[k] = Math.round(mediana(v.map(x => Math.abs(x - med))) * 1.5 * 10) / 10;   // ≈ error típico
+      });
+      // La toma más parecida a la mediana es la que dibujamos
+      const ref = buenas.reduce((a, b) => Math.abs((b.medidas.cintura || 0) - (medidas.cintura || 0)) < Math.abs((a.medidas.cintura || 0) - (medidas.cintura || 0)) ? b : a);
+      const res = Object.assign({}, ref, { medidas, margen, tomas: buenas.length, totalTomas: tomas.length });
+      if (vista === 'frente') {
+        const fr = {}; ['pecho', 'cintura', 'cadera'].forEach(k => { const v = buenas.map(t => t.fracciones && t.fracciones[k]).filter(x => x != null); if (v.length) fr[k] = mediana(v); });
+        res.fracciones = fr;
+        res.brazosPegados = buenas.filter(t => t.brazosPegados).length > buenas.length / 2;
+      }
+      dibujarMedidasIA(ref.img, ref.mascara, ref);
+      if (vista === 'frente') { medidaFrente = res; document.getElementById('ia-medidas-perfil-boton').classList.remove('opacity-50'); }
+      else medidaFrente = Object.assign({}, medidaFrente, { medidas: res.medidas, margen: Object.assign({}, medidaFrente.margen, res.margen), conPerfil: true, tomasPerfil: res.tomas });
+      pintarResultadoMedidasIA(medidaFrente);
+      const tomasTxt = res.totalTomas > 1 ? ` (${res.tomas} de ${res.totalTomas} tomas válidas)` : '';
+      avisoMedidasIA(res.brazosPegados ? `⚠️ Tenías los brazos pegados al cuerpo: sepáralos un poco para que el ancho sea más exacto.${tomasTxt}`
+        : vista === 'frente' ? `✓ Frente medido${tomasTxt}. Para contornos más exactos, haz ahora 2️⃣ de perfil (o guarda ya).`
+        : `✓ Perfil medido${tomasTxt}: contornos con tu ancho y tu fondo reales.`, res.brazosPegados ? 'aviso' : 'ok');
+    }
+    // ---------- NUEVO v94: MODO PRECISO (cámara, 12 tomas) ----------
+    const medCam = { flujo: null, frontal: false, cancelado: false, activo: false };
+    function pararCamaraMedidas() {
+      try { if (medCam.flujo) medCam.flujo.getTracks().forEach(t => t.stop()); } catch (e) { /* nada */ }
+      medCam.flujo = null; medCam.activo = false;
+      try { document.getElementById('medidas-video').srcObject = null; document.getElementById('medidas-cam').classList.add('hidden'); } catch (e) { /* nada */ }
+      try { if (!necesitaPantalla()) mantenerPantalla(false); } catch (e) { /* nada */ }
+    }
+    function cancelarMedidaPrecisa() { medCam.cancelado = true; pararCamaraMedidas(); avisoMedidasIA('Medición cancelada.', 'aviso'); }
+    async function abrirCamaraMedidas() {
+      if (medCam.flujo) medCam.flujo.getTracks().forEach(t => t.stop());
+      medCam.flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: medCam.frontal ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      const v = document.getElementById('medidas-video');
+      v.srcObject = medCam.flujo;
+      v.style.transform = medCam.frontal ? 'scaleX(-1)' : '';
+      try { await v.play(); } catch (e) { /* autoplay */ }
+    }
+    async function girarCamaraMedidas() { medCam.frontal = !medCam.frontal; try { await abrirCamaraMedidas(); } catch (e) { /* nada */ } }
+    const esperar = ms => new Promise(r => setTimeout(r, ms));
+    async function medirPrecisoIA(vista) {
+      if (medCam.activo) return;
+      const altura = (leerPerfil() || {}).altura;
+      if (!altura) { avisoMedidasIA('Primero pon tu altura en Ajustes → Perfil → Mis datos: es la regla para medir.', 'error'); return; }
+      if (vista === 'perfil' && !medidaFrente) { avisoMedidasIA('Primero mide de frente (1️⃣), luego de perfil.', 'aviso'); return; }
+      if (!window.isSecureContext || !navigator.mediaDevices) { avisoMedidasIA('La cámara solo funciona desde el enlace https:// de la app.', 'error'); return; }
+      medCam.cancelado = false; medCam.activo = true;
+      avisoMedidasIA(promesaMedidasIA ? 'Abriendo la cámara…' : 'Preparando la IA de medidas (solo la primera vez, unos 35 MB)…', 'aviso');
+      try { await cargarIAMedidas(); } catch (e) { medCam.activo = false; avisoMedidasIA('No se pudo descargar la IA de medidas (¿sin internet?).', 'error'); return; }
+      try { await abrirCamaraMedidas(); } catch (e) { medCam.activo = false; avisoMedidasIA('No se pudo abrir la cámara (revisa el permiso).', 'error'); return; }
+      const caja = document.getElementById('medidas-cam'), cuenta = document.getElementById('medidas-cuenta'), texto = document.getElementById('medidas-cam-texto');
+      caja.classList.remove('hidden');
+      document.getElementById('ia-medidas-lienzo').classList.add('hidden');
+      avisoMedidasIA('Colócate: en 8 segundos empiezan las 12 tomas.', 'aviso');
+      try { caja.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* nada */ }
+      try { mantenerPantalla(true); } catch (e) { /* nada */ }
+      texto.textContent = vista === 'frente' ? 'Apoya el móvil, aléjate 2–3 m y ponte DE FRENTE: cuerpo entero, brazos algo separados.' : 'Ahora ponte DE PERFIL (de lado), recto, brazos relajados.';
+      try { hablar(vista === 'frente' ? 'Colócate de frente' : 'Colócate de perfil'); } catch (e) { /* nada */ }
+      for (let n = 8; n > 0; n--) { if (medCam.cancelado) return; cuenta.textContent = n; if (n <= 3) { try { hablar(String(n)); } catch (e) { /* nada */ } } await esperar(1000); }
+      cuenta.textContent = '📸'; try { hablar('Quieto'); } catch (e) { /* nada */ }
+      const video = document.getElementById('medidas-video'), tomas = [];
+      for (let i = 0; i < 12 && !medCam.cancelado; i++) {
+        texto.textContent = `Quieto… toma ${i + 1} de 12`;
+        try {
+          const lienzo = document.createElement('canvas');
+          const esc = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight));
+          lienzo.width = Math.round(video.videoWidth * esc); lienzo.height = Math.round(video.videoHeight * esc);
+          const c = lienzo.getContext('2d');
+          if (medCam.frontal) { c.translate(lienzo.width, 0); c.scale(-1, 1); }
+          c.drawImage(video, 0, 0, lienzo.width, lienzo.height);
+          tomas.push(await medirTomaIA(lienzo, vista, altura));
+        } catch (e) { tomas.push({ error: 'Toma fallida.' }); }
+        await esperar(150);
+      }
+      if (medCam.cancelado) return;
+      cuenta.textContent = '';
+      pararCamaraMedidas();
+      try { hablar('Listo'); } catch (e) { /* nada */ }
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      terminarMedidaIA(vista, tomas);
     }
     function dibujarMedidasIA(img, mascara, res) {
       const lienzo = document.getElementById('ia-medidas-lienzo');
@@ -6764,7 +6874,8 @@
       const m = res.medidas, n = v => String(v).replace('.', ',') + ' cm';
       const filas = Object.keys(NOMBRES_MEDIDA_IA).filter(k => m[k] != null).map(k => {
         const aprox = /C$/.test(k) && !m[k.slice(0, -1) + 'F'] ? '≈ ' : '';
-        return `<div class="flex justify-between gap-2"><span class="text-slate-400">${aprox}${NOMBRES_MEDIDA_IA[k]}</span><b class="tabular-nums">${n(m[k])}</b></div>`;
+        const mg = res.margen && res.margen[k] ? ` <span class="text-slate-500 font-normal">±${String(Math.max(0.5, res.margen[k])).replace('.', ',')}</span>` : '';
+        return `<div class="flex justify-between gap-2"><span class="text-slate-400">${aprox}${NOMBRES_MEDIDA_IA[k]}</span><b class="tabular-nums">${n(m[k])}${mg}</b></div>`;
       }).join('');
       const v = m.hombros && m.cintura ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Forma en V (hombros ÷ cintura)</span><b>${(m.hombros / m.cintura).toFixed(2).replace('.', ',')}</b></div>` : '';
       const nota = res.conPerfil ? '' : '<p class="text-[10px] text-slate-500 pt-0.5">≈ contorno sin foto de perfil: fondo supuesto. Con la foto 2️⃣ sale más exacto.</p>';
@@ -7892,7 +8003,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v93';
+    const VERSION_APP = 'v94';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
