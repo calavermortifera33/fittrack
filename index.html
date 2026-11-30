@@ -936,10 +936,15 @@
         </label>
       </div>
       <!-- NUEVO v95: foto analizada por Claude (solo sale si pusiste tu clave en Ajustes) -->
-      <label id="btn-claude-foto" class="boton block hidden w-full text-center bg-violet-600 hover:bg-violet-500 font-semibold py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap" title="Claude reconoce todo el plato y estima gramos y macros">
-        ✨ Foto con Claude <span id="btn-claude-modelo" class="opacity-70 font-normal"></span>
-        <input id="foto-claude-input" type="file" accept="image/*" class="hidden" onchange="cerrarCamaraFresco(); fotoConClaude(this)" />
-      </label>
+      <div class="flex gap-1.5">
+        <label id="btn-claude-foto" onclick="return pulsarFotoClaude(event)" class="boton block flex-1 min-w-0 text-center bg-violet-600 hover:bg-violet-500 font-semibold py-1.5 rounded-xl text-xs cursor-pointer whitespace-nowrap" title="Claude reconoce todo el plato y estima gramos y macros">
+          ✨ Foto con Claude <span id="btn-claude-modelo" class="opacity-70 font-normal"></span>
+          <input id="foto-claude-input" type="file" accept="image/*" class="hidden" onchange="cerrarCamaraFresco(); fotoConClaude(this)" />
+        </label>
+        <!-- NUEVO v97: pista opcional para Claude (qué es, tamaño del plato…): mejora mucho los gramos -->
+        <input id="claude-pista" type="text" maxlength="120" placeholder="Pista (opcional)" title="Ej.: arroz con pollo, plato de 26 cm, 1 cucharada de aceite"
+          class="w-[42%] min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2 text-[11px]" />
+      </div>
       <!-- Foto de un fresco: sin "capture" para que puedas hacer la foto o elegirla de la galería -->
       <input id="foto-fresco-input" type="file" accept="image/*" class="hidden" onchange="cerrarCamaraFresco(); fotoAlimentoFresco(this)" />
 
@@ -3607,7 +3612,8 @@
         const clave0 = opcionesFresco[0].clave, g0 = porcionTipica(clave0), m0 = macrosDe(clave0, g0);
         const dudoso = !seguro;
         avisoEscaner(`🍽️ ${dudoso ? 'Mi mejor estimación' : 'Parece'}: ${FOOD_DB[clave0].name} ≈ ${g0} g (${m0.kcal} kcal). Ajusta y pulsa ✚ Añadir.` +
-          (opcionesFresco.length > 1 ? ' ¿No es? Toca otra opción.' : ''), dudoso ? 'info' : 'ok');
+          (opcionesFresco.length > 1 ? ' ¿No es? Toca otra opción.' : '') +
+          (claveClaude() ? '' : ' (Modo gratis: adivina el tipo y pone una ración típica. Para gramos reales usa ✨ Claude.)'), dudoso ? 'info' : 'ok');
       } catch (_) {
         mostrarPlatosRapidos();
         avisoEscaner('No se pudo analizar la foto. Toca abajo el plato más parecido o prueba otra foto.', 'error');
@@ -3634,9 +3640,22 @@
         const inp = document.getElementById('claude-clave');
         if (inp) { inp.value = ''; inp.placeholder = k ? '•••• ' + k.slice(-4) + ' (guardada)' : 'sk-ant-…'; }
         const r = document.getElementById('claude-resumen'); if (r) r.textContent = k ? '· activo (' + CLAUDE_MODELOS[m].nombre + ')' : '· sin clave';
-        const b = document.getElementById('btn-claude-foto'); if (b) b.classList.toggle('hidden', !k);
-        const bm = document.getElementById('btn-claude-modelo'); if (bm) bm.textContent = '· ' + CLAUDE_MODELOS[m].nombre;
+        const bm = document.getElementById('btn-claude-modelo'); if (bm) bm.textContent = k ? '· ' + CLAUDE_MODELOS[m].nombre : '· activar';
+        const pi = document.getElementById('claude-pista'); if (pi) pi.classList.toggle('hidden', !k);
       } catch (e) { /* nada */ }
+    }
+    // NUEVO v97: sin clave, el botón te lleva a Ajustes para ponerla (en vez de abrir la cámara).
+    function pulsarFotoClaude(ev) {
+      if (claveClaude()) return true;
+      try { ev.preventDefault(); } catch (e) { /* nada */ }
+      avisoEscaner('✨ Para usar Claude pon tu clave en Ajustes → Perfil → ✨ Claude. Sin clave se usa 🍽️ Comida (gratis y aproximado).', 'info');
+      try {
+        mostrarPestana('ajustes');
+        document.getElementById('desplegable-ajustes').open = true;
+        const d = document.getElementById('ajustes-claude'); d.open = true;
+        setTimeout(() => { try { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('claude-clave').focus(); } catch (e) { /* nada */ } }, 120);
+      } catch (e) { /* nada */ }
+      return false;
     }
     function estadoClaude(t) { try { document.getElementById('claude-estado').textContent = t; } catch (e) { /* nada */ } }
     function guardarClaveClaude() {
@@ -3664,7 +3683,7 @@
       const img = await abrirImagen(archivo);
       try {
         const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-        const k = Math.min(1, 1280 / Math.max(w0, h0));
+        const k = Math.min(1, 1568 / Math.max(w0, h0));
         const c = document.createElement('canvas');
         c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -3686,20 +3705,30 @@
         nota: { type: 'string' }
       }
     };
-    const CLAUDE_INSTRUCCIONES = 'Eres un nutricionista que analiza fotos de comida para una app de seguimiento. ' +
-      'Identifica cada alimento visible por separado (en español de España, nombres cortos). Estima los gramos de la ración que se ve ' +
-      'usando el plato, los cubiertos o la mano como referencia, y da kcal, proteína, carbohidratos y grasa (en gramos) para ESOS gramos. ' +
-      'Ten en cuenta aceite y salsas visibles. Si no hay comida en la foto, devuelve la lista vacía y explícalo en la nota. ' +
-      'En la nota, una frase corta con lo que más dudas (por ejemplo, si no se ve el fondo del plato).';
+    // MEJORADO v97: método paso a paso para estimar porciones (lo que más falla en las fotos de comida).
+    const CLAUDE_INSTRUCCIONES = [
+      'Eres un dietista-nutricionista experto en estimar raciones a partir de fotos para una app de seguimiento de macros.',
+      'Método, paso a paso:',
+      '1. Identifica cada componente por separado (proteína, guarnición, salsa, pan, bebida…). Nombres cortos en español de España. No juntes un plato entero en una sola línea si sus partes se distinguen.',
+      '2. Busca una referencia de tamaño: un plato llano mide unos 26 cm, uno de postre 20 cm, un tenedor 19 cm, una cuchara sopera unos 15 ml, una mano adulta 18 cm, una lata 33 cl. Úsala para estimar el volumen de cada componente (superficie × altura).',
+      '3. Pasa volumen a gramos con densidades típicas y da el peso TAL COMO SE VE (cocinado si está cocinado: arroz cocido, pasta cocida, carne hecha).',
+      '4. Calcula kcal, proteína, carbohidratos y grasa para ESOS gramos con valores de referencia (BEDCA/USDA). Cuadra las kcal con los macros (4/4/9).',
+      '5. Suma la grasa de cocinado que se intuye (fritos, brillo de aceite, salsas): si no se ve, no la inventes, pero si es frito, inclúyela.',
+      '6. Si hay un envase o etiqueta legible, usa sus datos.',
+      'Confianza: alta si se ve claro y hay referencia; media si estimas el tamaño sin referencia clara; baja si no se distingue bien qué es.',
+      'Si no hay comida en la foto, devuelve la lista vacía y explícalo en la nota. En la nota, una frase corta con lo que más dudas o qué foto ayudaría (por ejemplo, desde arriba con el tenedor al lado).',
+      'Si el usuario da una pista (qué es, tamaño, aceite), créetela: suele ser más fiable que la foto.'
+    ].join('\n');
 
-    async function llamarClaude(clave, modelo, b64, conRespaldo) {
+    async function llamarClaude(clave, modelo, b64, conRespaldo, opciones) {
+      const o = Object.assign({ sistema: CLAUDE_INSTRUCCIONES, esquema: CLAUDE_ESQUEMA, texto: 'Analiza esta comida.' }, opciones || {});
       const cuerpo = {
-        model: modelo, max_tokens: 4000,
-        system: CLAUDE_INSTRUCCIONES,
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: CLAUDE_ESQUEMA } },
+        model: modelo, max_tokens: 8000,
+        system: o.sistema,
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: o.esquema } },   // MEJORADO v97: piensa más (más preciso)
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
-          { type: 'text', text: 'Analiza esta comida.' }
+          { type: 'text', text: o.texto }
         ] }]
       };
       const cab = {
@@ -3740,10 +3769,13 @@
       avisoEscaner('✨ Claude (' + info.nombre + ') está mirando tu plato…');
       try {
         const b64 = await fotoABase64Claude(archivo);
-        let { r, j } = await llamarClaude(clave, modelo, b64, info.respaldo);
+        let pista = '';
+        try { pista = (document.getElementById('claude-pista').value || '').trim().slice(0, 120); } catch (e) { /* nada */ }
+        const opc = { texto: pista ? 'Analiza esta comida. Pista del usuario: ' + pista : 'Analiza esta comida.' };
+        let { r, j } = await llamarClaude(clave, modelo, b64, info.respaldo, opc);
         // Si el respaldo automático no está disponible para esta cuenta, repetimos sin él.
         if (r.status === 400 && info.respaldo && /fallback|beta/i.test((j && j.error && j.error.message) || '')) {
-          ({ r, j } = await llamarClaude(clave, modelo, b64, false));
+          ({ r, j } = await llamarClaude(clave, modelo, b64, false, opc));
         }
         if (!r.ok || !j) { avisoEscaner(errorClaude(r, j || {}), 'error'); return; }
         if (j.stop_reason === 'refusal') { avisoEscaner('Claude no quiso analizar esta foto. Prueba otra o usa 🍽️ Comida.', 'error'); return; }
@@ -3768,12 +3800,41 @@
           return { nombre: String(a.nombre).slice(0, 60), g, kg: por(a.kcal), pg: por(a.proteina), cg: por(a.carbohidratos), fg: por(a.grasa), conf: a.confianza, si: true };
         });
         pintarResultadoClaude(String(datos.nota || '').slice(0, 200));
+        try { document.getElementById('claude-pista').value = ''; } catch (e) { /* nada */ }
         avisoEscaner('✨ Claude (' + info.nombre + ') ha visto ' + lista.length + (lista.length === 1 ? ' alimento' : ' alimentos') +
           '. Revisa los gramos y pulsa ✚ Añadir.' + coste, 'ok');
       } catch (e) {
         avisoEscaner('No se pudo hablar con Claude (¿sin internet?). Uso el modo gratis.', 'error');
         try { fotoAlimentoFresco({ files: [archivo], value: '' }); } catch (_) { /* nada */ }
       }
+    }
+
+    const CLAUDE_ESQUEMA_TABLA = {
+      type: 'object', additionalProperties: false, required: ['encontrada', 'nombre', 'kcal', 'proteina', 'carbohidratos', 'grasa', 'nota'],
+      properties: { encontrada: { type: 'boolean' }, nombre: { type: 'string' }, kcal: { type: 'number' }, proteina: { type: 'number' },
+        carbohidratos: { type: 'number' }, grasa: { type: 'number' }, nota: { type: 'string' } }
+    };
+    async function leerEtiquetaConClaude(archivo) {
+      const modelo = modeloClaude(), info = CLAUDE_MODELOS[modelo];
+      avisoEscaner('✨ Claude (' + info.nombre + ') está leyendo la tabla…');
+      const b64 = await fotoABase64Claude(archivo);
+      const opc = {
+        esquema: CLAUDE_ESQUEMA_TABLA,
+        sistema: 'Lees tablas de información nutricional de envases para una app. Devuelve SIEMPRE los valores POR 100 g (o 100 ml): ' +
+          'si la tabla solo da por ración, conviértelos. kcal (no kJ), proteínas, hidratos de carbono (no solo azúcares) y grasas totales, en gramos. ' +
+          'nombre: el nombre corto del producto si se ve, si no cadena vacía. encontrada=false si no hay tabla legible. nota: una frase corta si algo no se lee bien.',
+        texto: 'Lee esta tabla nutricional.'
+      };
+      let { r, j } = await llamarClaude(claveClaude(), modelo, b64, info.respaldo, opc);
+      if (r.status === 400 && info.respaldo && /fallback|beta/i.test((j && j.error && j.error.message) || '')) ({ r, j } = await llamarClaude(claveClaude(), modelo, b64, false, opc));
+      if (!r.ok || !j || j.stop_reason !== 'end_turn') return false;
+      const bloque = (j.content || []).find(b => b && b.type === 'text');
+      const d = JSON.parse(bloque ? bloque.text : '{}');
+      if (!d.encontrada) return false;
+      const nombreActual = document.getElementById('nuevo-nombre').value;
+      rellenarFormularioAlimento({ nombre: nombreActual || d.nombre || '', kcal: d.kcal, p: d.proteina, c: d.carbohidratos, f: d.grasa });
+      avisoEscaner('✨ Claude leyó la tabla (por 100 g). Compruébalo con la foto, pon el nombre y pulsa «Guardar alimento».' + (d.nota ? ' ' + String(d.nota).slice(0, 140) : ''), 'ok');
+      return true;
     }
 
     function macrosClaude(x) {
@@ -3875,7 +3936,7 @@
       fresco.corriendo = true;
       fresco.puntos = {};
       fresco.top = [];
-      document.getElementById('fresco-estado').textContent = 'Apunta a UN alimento, de cerca y con buena luz…';
+      document.getElementById('fresco-estado').textContent = 'Modo gratis (aproximado): apunta a UN alimento, de cerca y con buena luz…';
 
       const vuelta = async () => {
         if (!fresco.corriendo) return;
@@ -4007,6 +4068,10 @@
       panel.open = true;
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+      // NUEVO v97: con clave de Claude, la tabla la lee Claude (mucho más fiable que el OCR). Si falla, OCR de siempre.
+      if (claveClaude() && navigator.onLine) {
+        try { if (await leerEtiquetaConClaude(archivo)) return; } catch (e) { /* seguimos con el OCR */ }
+      }
       avisoEscaner('Preparando el lector de texto… (la primera vez tarda un poco más)');
       let worker = null;   // MEJORADO: se cierra SIEMPRE en el finally (aunque falle la lectura)
       try {
@@ -8446,7 +8511,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v96';
+    const VERSION_APP = 'v97';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
