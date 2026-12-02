@@ -774,6 +774,28 @@
     html body #desplegables-entreno#desplegables-entreno > details#desplegable-radar:not([open]) .caja-dato { display: block; font-size: 12px; margin-left: auto; }
     html body #desplegables-entreno.mostrar-todo > details.caja-mas > summary.caja-boton { flex-direction: column; min-height: 56px; }
     html body details.caja-mas .caja-icono { font-size: 22px; line-height: 1; opacity: .8; }
+    /* ===== NUEVO v98: Entreno más limpio y widgets más grandes ===== */
+    /* Quitados (siguen en el código, solo ocultos): semáforo/última vez + 📝, la nota rápida y el Radar */
+    html body #seccion-entreno #ultimo-registro, html body #seccion-entreno #nota-editor { display: none !important; }
+    html body #seccion-entreno #desplegable-radar[data-quitada] { display: none !important; }
+    html body #seccion-entreno { padding: 0.7rem !important; }
+    html body #seccion-entreno > * + * { margin-top: 0.75rem !important; }
+    /* IA medidas / IA postura: tarjetas altas */
+    html body #seccion-entreno #cajitas-ia { gap: 0.6rem !important; }
+    html body #seccion-entreno #cajitas-ia > details > summary { min-height: 8rem; }
+    html body #seccion-entreno #cajitas-ia > details > summary .caja-texto, html body #seccion-entreno #desplegable-descanso > summary .caja-texto { font-size: 1.15rem !important; }
+    html body #seccion-entreno #cajitas-ia > details > summary .caja-icono { font-size: 2.6rem !important; }
+    /* Formulario: ejercicio, peso/series/reps y guardar más grandes */
+    html body #seccion-entreno #ejercicio-select { min-height: 3.4rem; font-size: 1.1rem; }
+    html body #seccion-entreno .widget-registro > * + * { margin-top: 0.7rem !important; }
+    html body #seccion-entreno .widget-registro .grid.grid-cols-3 { gap: 0.6rem !important; }
+    html body #seccion-entreno .widget-registro .caja-campo { padding: 0.6rem 0.4rem !important; }
+    html body #seccion-entreno .widget-registro .caja-campo label { font-size: 0.85rem !important; }
+    html body #seccion-entreno .widget-registro .caja-campo input { height: 3.4rem; font-size: 2rem !important; font-weight: 800; }
+    html body #seccion-entreno .widget-registro button[onclick="addWorkout()"] { padding: 1rem 0 !important; font-size: 1.1rem !important; border-radius: 1.1rem !important; }
+    /* Descanso: tarjeta grande a todo el ancho */
+    html body #seccion-entreno #desplegable-descanso > summary { min-height: 7rem; }
+    html body #seccion-entreno #desplegable-descanso > summary .caja-icono { font-size: 2.4rem !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -1331,7 +1353,7 @@
     <!-- MOVIDO v81: lo que llevas hoy, justo bajo el formulario -->
     <div id="lista-entrenos" class="space-y-1.5 pt-0.5 empty:hidden"></div>
     <div id="desplegables-entreno" class="cajitas cajitas-4 widget grid grid-cols-4 gap-1.5">
-    <details id="desplegable-radar" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
+    <details data-quitada="1" id="desplegable-radar" class="bg-slate-800/40 border border-slate-800 rounded-xl px-2.5 py-1">
       <summary class="caja-boton cursor-pointer"><span class="caja-icono" aria-hidden="true">📡</span><span class="caja-texto">Radar semanal</span><span class="caja-dato" id="radar-resumen">7 días</span></summary>
       <div id="radar-constancia" class="pt-1 pb-0.5 text-[11px] leading-snug space-y-0.5"></div>
     </details>
@@ -8511,7 +8533,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v97';
+    const VERSION_APP = 'v98';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
