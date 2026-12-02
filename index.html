@@ -801,6 +801,24 @@
     /* Descanso: tarjeta grande a todo el ancho */
     html body #seccion-entreno #desplegable-descanso > summary { min-height: 7rem; }
     html body #seccion-entreno #desplegable-descanso > summary .caja-icono { font-size: 2.4rem !important; }
+    /* ===== NUEVO v100: pestaña Peso más limpia y widgets más grandes ===== */
+    /* Ocultos (siguen en el código y tus datos no se tocan): lista de alimentos, «⋯ Más» y Progreso */
+    html body #seccion-nutri #bloque-comidas, html body #seccion-nutri #btn-mas-nutri, html body #seccion-peso #cajitas-peso { display: none !important; }
+    html body[data-pestana="nutri"] #seccion-nutri { padding: 0.7rem !important; }
+    html body[data-pestana="nutri"] #seccion-nutri > * + * { margin-top: 0.75rem !important; }
+    html body[data-pestana="nutri"] #hero-kcal { padding: 1.2rem 1.15rem !important; }
+    html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: 3.6rem !important; }
+    html body[data-pestana="nutri"] #hero-macros p { font-size: 0.9rem !important; }
+    html body[data-pestana="nutri"] #seccion-nutri #bloque-agua { padding: 0.9rem 0.85rem !important; }
+    html body[data-pestana="nutri"] #seccion-nutri #bloque-agua button { height: 3.1rem !important; font-size: 1.05rem !important; }
+    html body[data-pestana="nutri"] #seccion-peso { padding: 0.7rem 0.7rem 5.5rem !important; }
+    html body[data-pestana="nutri"] #peso-hero { padding: 1.25rem 1.15rem !important; }
+    html body[data-pestana="nutri"] #peso-hero > * + * { margin-top: 0.85rem !important; }
+    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: 4rem !important; }
+    html body[data-pestana="nutri"] #peso-hero #peso-meta-boton { font-size: 1.9rem !important; }
+    html body[data-pestana="nutri"] #peso-hero .h-2 { height: 0.7rem !important; }
+    html body[data-pestana="nutri"] #peso-texto { font-size: 0.9rem !important; }
+    html body[data-pestana="nutri"] #peso-hoy-input, html body[data-pestana="nutri"] #peso-hero button[onclick="guardarPesoHoy()"] { height: 3.4rem; font-size: 1.1rem !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -1502,7 +1520,7 @@
         <button onclick="guardarMetaPeso()" class="shrink-0 bg-violet-400 hover:bg-violet-300 text-slate-950 font-semibold px-3 py-1 rounded-xl text-xs">✓</button>
       </div>
       <div class="flex gap-1.5">
-        <input id="peso-hoy-input" type="number" inputmode="decimal" step="0.1" placeholder="Apunta tu peso de hoy (kg)" onkeydown="if (event.key === 'Enter') guardarPesoHoy()"
+        <input id="peso-hoy-input" type="number" inputmode="decimal" step="0.1" placeholder="Peso de hoy (kg)" onkeydown="if (event.key === 'Enter') guardarPesoHoy()"
           class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-sm" />
         <button onclick="guardarPesoHoy()" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1.5 rounded-xl text-sm">Guardar</button>
       </div>
@@ -5782,7 +5800,7 @@
         el.textContent = actual ? r1(actual) : '—';
         document.getElementById('peso-meta-boton').textContent = meta ? `${r1(meta)} kg` : 'Poner';
         const hoyP = d[fechaSeleccionada()];
-        document.getElementById('peso-hoy-input').placeholder = hoyP ? `Hoy: ${r1(hoyP)} kg (cambiar)` : 'Apunta tu peso de hoy (kg)';
+        document.getElementById('peso-hoy-input').placeholder = hoyP ? `Hoy: ${r1(hoyP)} kg (cambiar)` : 'Peso de hoy (kg)';
         let txt = '', pct = 0;
         if (!actual) txt = 'Apunta tu peso abajo y ponte una meta para ver tu avance.';
         else if (meta) {
@@ -8559,7 +8577,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v99';
+    const VERSION_APP = 'v100';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
