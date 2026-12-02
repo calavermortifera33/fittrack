@@ -683,7 +683,7 @@
     html body > header { order: 1; }
     html body #contenido-app { order: 2; }
     html body #barra-pestanas { order: 3; margin: 0.45rem 0 0 !important; padding: 0.3rem !important; border-radius: 1.3rem; border: 1px solid rgba(255, 255, 255, 0.10);
-      display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 0.25rem !important; position: relative; top: auto; }
+      display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 0.25rem !important; position: relative; top: auto; }
     html body #barra-pestanas > .tab-abajo { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 52px;
       margin: 0 !important; border: 0 !important; border-radius: 1rem !important; background: transparent !important; color: #94a3b8; font-size: 10.5px; font-weight: 600; box-shadow: none !important; }
     html body #barra-pestanas > .tab-abajo .tab-ico { font-size: 19px; line-height: 1.15; filter: grayscale(0.6) opacity(0.75); transition: filter .15s, transform .15s; }
@@ -715,7 +715,6 @@
     html body #barra-pestanas > .tab-inicio.activa { color: #fde68a; }
     html body #barra-pestanas > #tab-peso[hidden] { display: none !important; }
     /* En «Peso» se ven juntas la comida y el peso: separación entre las dos tarjetas */
-    html body[data-pestana="nutri"] #seccion-peso { margin-top: 0.6rem; }
     /* Resumen grande */
     html body .hero-kcal { background: linear-gradient(160deg, rgba(56, 189, 248, 0.10), rgba(0, 0, 0, 0.40) 55%); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 1.1rem; padding: 0.85rem 0.9rem; }
     html body #peso-hero.hero-kcal { background: linear-gradient(160deg, rgba(167, 139, 250, 0.13), rgba(0, 0, 0, 0.40) 55%); }
@@ -803,7 +802,7 @@
     html body #seccion-entreno #desplegable-descanso > summary .caja-icono { font-size: 2.4rem !important; }
     /* ===== NUEVO v100: pestaña Peso más limpia y widgets más grandes ===== */
     /* Ocultos (siguen en el código y tus datos no se tocan): lista de alimentos, «⋯ Más» y Progreso */
-    html body #seccion-nutri #bloque-comidas, html body #seccion-nutri #btn-mas-nutri, html body #seccion-peso #cajitas-peso { display: none !important; }
+    html body #seccion-nutri #bloque-comidas, html body #seccion-nutri #btn-mas-nutri { display: none !important; }
     html body[data-pestana="nutri"] #seccion-nutri { padding: 0.7rem !important; }
     html body[data-pestana="nutri"] #seccion-nutri > * + * { margin-top: 0.75rem !important; }
     html body[data-pestana="nutri"] #hero-kcal { padding: 1.2rem 1.15rem !important; }
@@ -811,14 +810,14 @@
     html body[data-pestana="nutri"] #hero-macros p { font-size: 0.9rem !important; }
     html body[data-pestana="nutri"] #seccion-nutri #bloque-agua { padding: 0.9rem 0.85rem !important; }
     html body[data-pestana="nutri"] #seccion-nutri #bloque-agua button { height: 3.1rem !important; font-size: 1.05rem !important; }
-    html body[data-pestana="nutri"] #seccion-peso { padding: 0.7rem 0.7rem 5.5rem !important; }
-    html body[data-pestana="nutri"] #peso-hero { padding: 1.25rem 1.15rem !important; }
-    html body[data-pestana="nutri"] #peso-hero > * + * { margin-top: 0.85rem !important; }
-    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: 4rem !important; }
-    html body[data-pestana="nutri"] #peso-hero #peso-meta-boton { font-size: 1.9rem !important; }
-    html body[data-pestana="nutri"] #peso-hero .h-2 { height: 0.7rem !important; }
-    html body[data-pestana="nutri"] #peso-texto { font-size: 0.9rem !important; }
-    html body[data-pestana="nutri"] #peso-hoy-input, html body[data-pestana="nutri"] #peso-hero button[onclick="guardarPesoHoy()"] { height: 3.4rem; font-size: 1.1rem !important; }
+    html body[data-pestana="peso"] #seccion-peso { padding: 0.7rem 0.7rem 5.5rem !important; }
+    html body[data-pestana="peso"] #peso-hero { padding: 1.25rem 1.15rem !important; }
+    html body[data-pestana="peso"] #peso-hero > * + * { margin-top: 0.85rem !important; }
+    html body[data-pestana="peso"] #peso-hero #peso-actual { font-size: 4rem !important; }
+    html body[data-pestana="peso"] #peso-hero #peso-meta-boton { font-size: 1.9rem !important; }
+    html body[data-pestana="peso"] #peso-hero .h-2 { height: 0.7rem !important; }
+    html body[data-pestana="peso"] #peso-texto { font-size: 0.9rem !important; }
+    html body[data-pestana="peso"] #peso-hoy-input, html body[data-pestana="peso"] #peso-hero button[onclick="guardarPesoHoy()"] { height: 3.4rem; font-size: 1.1rem !important; }
     /* ===== NUEVO v101: TODO ENCAJA EN LA PANTALLA (sin scroll) =====
        Cada pestaña llena justo el hueco entre la fecha y la barra de abajo: los widgets
        crecen o encogen con la altura del móvil (dvh). Si abres algo (cámara, Rutinas…), vuelve el scroll. */
@@ -855,28 +854,46 @@
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > #btn-anadir-fila { display: block; flex: 0 0 auto; height: clamp(2.6rem, 6.5dvh, 3.3rem);
       font-size: clamp(0.95rem, 2.4dvh, 1.1rem); background: linear-gradient(135deg, #7dd3fc, #38bdf8); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.25) inset; }
     html body[data-pestana="nutri"]:has(#seccion-nutri:not(.anadiendo)) .fab-comida { display: none; }
-    html body[data-pestana="nutri"]:has(#seccion-nutri.anadiendo) #seccion-peso { display: none !important; }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) #hero-sub { display: none; }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) #hero-macros { padding-top: clamp(0.4rem, 1.4dvh, 0.75rem) !important; }
-    html body[data-pestana="nutri"] #peso-texto { font-size: clamp(0.78rem, 2dvh, 0.9rem) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html body[data-pestana="peso"] #peso-texto { font-size: clamp(0.78rem, 2dvh, 0.9rem) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) { padding: clamp(0.4rem, 1.1dvh, 0.7rem) !important; }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > * + * { margin-top: clamp(0.35rem, 1.1dvh, 0.75rem) !important; }
-    html body[data-pestana="nutri"] #seccion-peso { margin-top: clamp(0.35rem, 1dvh, 0.6rem) !important; padding: clamp(0.4rem, 1.1dvh, 0.7rem) !important; }
+    html body[data-pestana="peso"] #seccion-peso { margin-top: clamp(0.35rem, 1dvh, 0.6rem) !important; padding: clamp(0.4rem, 1.1dvh, 0.7rem) !important; }
     html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: clamp(2rem, 7.5dvh, 3.6rem) !important; }
-    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: clamp(2.1rem, 8.5dvh, 4rem) !important; }
+    html body[data-pestana="peso"] #peso-hero #peso-actual { font-size: clamp(2.1rem, 8.5dvh, 4rem) !important; }
     html body[data-pestana="nutri"] #hero-anillo svg { width: clamp(52px, 9dvh, 68px); height: clamp(52px, 9dvh, 68px); }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) { flex: 1.25 1 auto; }
     html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > #hero-kcal { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding-top: clamp(0.6rem, 2dvh, 1.2rem) !important; padding-bottom: clamp(0.6rem, 2dvh, 1.2rem) !important; }
     html body[data-pestana="nutri"] #seccion-nutri > #bloque-agua { flex: 0 0 auto; padding-top: clamp(0.45rem, 1.4dvh, 0.9rem) !important; padding-bottom: clamp(0.45rem, 1.4dvh, 0.9rem) !important; }
     html body[data-pestana="nutri"] #seccion-nutri #bloque-agua button { height: clamp(2.4rem, 6.2dvh, 3.1rem) !important; }
     html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: clamp(2.3rem, 7.5dvh, 3.6rem) !important; }
-    html body[data-pestana="nutri"] #seccion-peso { flex: 1 1 auto; padding-bottom: 0.7rem !important; }
-    html body[data-pestana="nutri"] #seccion-peso > #peso-hero { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly;
+    html body[data-pestana="peso"] #seccion-peso { flex: 1 1 auto; padding-bottom: 0.7rem !important; }
+    html body[data-pestana="peso"] #seccion-peso > #peso-hero { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly;
       padding-top: clamp(0.6rem, 2dvh, 1.25rem) !important; padding-bottom: clamp(0.6rem, 2dvh, 1.25rem) !important; }
-    html body[data-pestana="nutri"] #peso-hero > * + * { margin-top: clamp(0.35rem, 1.2dvh, 0.85rem) !important; }
-    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: clamp(2.5rem, 8.5dvh, 4rem) !important; }
-    html body[data-pestana="nutri"] #peso-hero #peso-meta-boton { font-size: clamp(1.3rem, 4dvh, 1.9rem) !important; }
-    html body[data-pestana="nutri"] #peso-hoy-input, html body[data-pestana="nutri"] #peso-hero button[onclick="guardarPesoHoy()"] { height: clamp(2.6rem, 6.5dvh, 3.4rem) !important; }
+    html body[data-pestana="peso"] #peso-hero > * + * { margin-top: clamp(0.35rem, 1.2dvh, 0.85rem) !important; }
+    html body[data-pestana="peso"] #peso-hero #peso-actual { font-size: clamp(2.5rem, 8.5dvh, 4rem) !important; }
+    html body[data-pestana="peso"] #peso-hero #peso-meta-boton { font-size: clamp(1.3rem, 4dvh, 1.9rem) !important; }
+    html body[data-pestana="peso"] #peso-hoy-input, html body[data-pestana="peso"] #peso-hero button[onclick="guardarPesoHoy()"] { height: clamp(2.6rem, 6.5dvh, 3.4rem) !important; }
+    /* ===== NUEVO v102: 5 pestañas (Inicio, Entreno, Alimentación, Peso, Ajustes) ===== */
+    html body #barra-pestanas > .tab-abajo { font-size: 9.5px !important; letter-spacing: -0.01em; min-width: 0; }
+    html body #barra-pestanas > .tab-abajo > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html body #barra-pestanas > .tab-nutri.activa { color: #7dd3fc; }
+    html body[data-pestana="peso"] #seccion-peso { margin-top: 0 !important; }
+    /* Peso: tu peso arriba y la gráfica de Progreso debajo, llenando la pantalla */
+    html body[data-pestana="peso"] #seccion-peso > #peso-hero { flex: 1 1 auto; }
+    html body[data-pestana="peso"] #seccion-peso > #cajitas-peso { flex: 1.15 1 auto; display: flex; flex-direction: column; margin-top: clamp(0.4rem, 1.2dvh, 0.75rem) !important; }
+    html body[data-pestana="peso"] #cajitas-peso > details[open] { flex: 1 1 auto; display: flex; flex-direction: column; }
+    /* Alimentación sola: el resumen de calorías crece para llenar la pantalla */
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > #hero-kcal { justify-content: space-evenly !important; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) #hero-sub { display: block !important; font-size: clamp(0.8rem, 2.1dvh, 1rem) !important; }
+    html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: clamp(2.3rem, 8.6dvh, 4.4rem) !important; }
+    html body[data-pestana="nutri"] #hero-etiqueta { font-size: clamp(0.8rem, 2.2dvh, 1.05rem) !important; }
+    html body[data-pestana="nutri"] #hero-anillo svg { width: clamp(60px, 12dvh, 104px) !important; height: clamp(60px, 12dvh, 104px) !important; }
+    html body[data-pestana="nutri"] #hero-macros { gap: clamp(0.6rem, 2dvh, 1.1rem) !important; padding-top: clamp(0.6rem, 3dvh, 1.6rem) !important; }
+    html body[data-pestana="nutri"] #hero-macros p:first-child { font-size: clamp(0.8rem, 2.3dvh, 1.05rem) !important; }
+    html body[data-pestana="nutri"] #hero-macros .h-1\.5 { height: clamp(0.4rem, 1.2dvh, 0.65rem) !important; margin: clamp(0.3rem, 1dvh, 0.6rem) 0 !important; }
+    html body[data-pestana="nutri"] #hero-macros p:last-child { font-size: clamp(0.85rem, 2.6dvh, 1.25rem) !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -902,8 +919,9 @@
     <!-- MEJORADO v96: Inicio es un resumen; la comida y el peso van juntos en «Peso» (tab-nutri) -->
     <button id="tab-inicio" onclick="mostrarPestana('inicio')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏠</span><span>Inicio</span></button>
     <button id="tab-entreno" onclick="mostrarPestana('entreno')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🏋️</span><span>Entreno</span></button>
-    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
-    <button id="tab-peso" onclick="mostrarPestana('peso')" class="tab-abajo" data-quitada="1" hidden><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
+    <!-- NUEVO v102: pestaña propia de Alimentación (tab-nutri) y Peso vuelve a ser la suya -->
+    <button id="tab-nutri" onclick="mostrarPestana('nutri')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">🍽️</span><span>Alimentación</span></button>
+    <button id="tab-peso" onclick="mostrarPestana('peso')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚖️</span><span>Peso</span></button>
     <button id="tab-ajustes" onclick="mostrarPestana('ajustes')" class="tab-abajo"><span class="tab-ico" aria-hidden="true">⚙️</span><span>Ajustes</span><i id="tab-ajustes-punto" class="tab-punto hidden" aria-label="Copia de seguridad pendiente"></i></button>
   </nav>
   <!-- MOVIDO v68: fuera de <main> para que el desenfoque de las tarjetas no lo desplace ni lo corte al hacer scroll -->
@@ -8128,10 +8146,8 @@
     // MEJORADO v84: 4 pestañas (Inicio = 'nutri', Entreno, Peso y Ajustes) con la barra abajo.
     // MEJORADO v96: Inicio = resumen; 'nutri' (rótulo «Peso») enseña la comida y el peso juntos.
     // 'peso' sigue valiendo: abre esa misma pestaña y baja hasta tu peso.
-    const PESTANAS = ['inicio', 'entreno', 'nutri', 'ajustes'];
+    const PESTANAS = ['inicio', 'entreno', 'nutri', 'peso', 'ajustes'];   // MEJORADO v102: 5 pestañas
     function mostrarPestana(cual) {
-      let irAPeso = false;
-      if (cual === 'peso') { cual = 'nutri'; irAPeso = true; }
       if (!PESTANAS.includes(cual)) cual = 'inicio';
       // NUEVO v68: si cambias de pestaña, se cierran los desplegables abiertos.
       if (document.getElementById('seccion-' + cual).classList.contains('hidden')) cerrarDesplegables();
@@ -8146,17 +8162,15 @@
         t.className = 'tab-abajo tab-' + p + (p === cual ? ' activa' : '');
         t.setAttribute('aria-current', p === cual ? 'page' : 'false');
       });
-      document.getElementById('seccion-peso').classList.toggle('hidden', cual !== 'nutri');
       document.body.dataset.pestana = cual;
       try { if (cual === 'inicio') pintarInicio(); } catch (e) { /* nada */ }
-      try { if (cual === 'nutri') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') { pintarAjustesStats(); pintarPerfil(); } } catch (e) { /* nada */ }
+      try { if (cual === 'peso') { pintarPeso(); pintarEvolucion(); } if (cual === 'ajustes') { pintarAjustesStats(); pintarPerfil(); } } catch (e) { /* nada */ }
       // Ánimo al entrar en Entreno (no al abrir la app).
       if (cual === 'entreno' && document.getElementById('tab-entreno').dataset.listo) animar('inicio');
       document.getElementById('tab-entreno').dataset.listo = '1';
       try { localStorage.setItem('ft4_tab', cual); } catch (e) { /* nada */ }
       if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'smooth' });
       try { const zona = document.getElementById('contenido-app'); if (zona && zona.scrollTop > 120) zona.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* nada */ }
-      if (irAPeso) setTimeout(() => { try { document.getElementById('seccion-peso').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* nada */ } }, 60);
     }
 
     let pestanaInicial = 'inicio';
@@ -8638,7 +8652,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v101';
+    const VERSION_APP = 'v102';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
