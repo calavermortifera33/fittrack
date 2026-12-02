@@ -819,6 +819,64 @@
     html body[data-pestana="nutri"] #peso-hero .h-2 { height: 0.7rem !important; }
     html body[data-pestana="nutri"] #peso-texto { font-size: 0.9rem !important; }
     html body[data-pestana="nutri"] #peso-hoy-input, html body[data-pestana="nutri"] #peso-hero button[onclick="guardarPesoHoy()"] { height: 3.4rem; font-size: 1.1rem !important; }
+    /* ===== NUEVO v101: TODO ENCAJA EN LA PANTALLA (sin scroll) =====
+       Cada pestaña llena justo el hueco entre la fecha y la barra de abajo: los widgets
+       crecen o encogen con la altura del móvil (dvh). Si abres algo (cámara, Rutinas…), vuelve el scroll. */
+    html body #contenido-app { display: flex; flex-direction: column; }
+    html body #contenido-app > section:not(.hidden) { flex: 1 0 auto; display: flex; flex-direction: column; }
+    /* --- Inicio --- */
+    html body #seccion-inicio > #ini-saludo { flex: 0 0 auto; padding-top: clamp(0.5rem, 1.6dvh, 0.9rem); padding-bottom: clamp(0.5rem, 1.6dvh, 0.9rem); }
+    html body #seccion-inicio > #ini-kcal { flex: 1.35 1 auto; }
+    html body #seccion-inicio > .grid { flex: 1 1 auto; }
+    html body #seccion-inicio > .grid:last-child { flex: 0 0 auto; }
+    html body #seccion-inicio .ini-tarjeta:not(.flex) { display: flex; flex-direction: column; justify-content: center; }
+    html body #seccion-inicio .ini-tarjeta.flex { align-items: center; }
+    html body #seccion-inicio #ini-kcal-num { font-size: clamp(2rem, 7dvh, 3.4rem); }
+    html body #seccion-inicio #ini-peso-num, html body #seccion-inicio #ini-agua-num { font-size: clamp(1.5rem, 5.2dvh, 2.5rem); }
+    html body #seccion-inicio #ini-entreno-num, html body #seccion-inicio #ini-semana-num { font-size: clamp(1.1rem, 3.6dvh, 1.6rem); }
+    html body #seccion-inicio > .grid:last-child > button { height: clamp(2.75rem, 7dvh, 3.8rem); font-size: clamp(0.9rem, 2.3dvh, 1.1rem); }
+    /* --- Entreno (con todo cerrado) --- */
+    html body #seccion-entreno:not(:has(details[open])) > #cajitas-ia { flex: 1.5 1 0; min-height: 5rem; grid-auto-rows: 1fr; align-content: stretch; }
+    html body #seccion-entreno:not(:has(details[open])) > #widget-registro { flex: 0 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
+    html body #seccion-entreno:not(:has(details[open])) > #desplegables-entreno { flex: 1 1 0; min-height: 4.2rem; grid-auto-rows: 1fr; align-content: stretch; }
+    html body #seccion-entreno:not(:has(details[open])) #cajitas-ia > details,
+    html body #seccion-entreno:not(:has(details[open])) #desplegables-entreno > details { height: 100%; }
+    html body #seccion-entreno:not(:has(details[open])) #cajitas-ia > details > summary,
+    html body #seccion-entreno:not(:has(details[open])) #desplegables-entreno > details > summary { height: 100%; min-height: 0 !important; }
+    html body #seccion-entreno:not(:has(details[open])) #widget-registro > .grid.grid-cols-3 { flex: 0 0 auto; }
+    html body #seccion-entreno #widget-registro .caja-campo { min-height: clamp(4.6rem, 12dvh, 6.5rem); }
+    html body #seccion-entreno:not(:has(details[open])) #widget-registro .caja-campo { display: flex; flex-direction: column; justify-content: center; }
+    html body #seccion-entreno #widget-registro .caja-campo input { height: auto !important; font-size: clamp(1.5rem, 5.6dvh, 2.6rem) !important; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+    html body #seccion-entreno #ejercicio-select { min-height: clamp(2.7rem, 7dvh, 3.6rem) !important; font-size: clamp(0.95rem, 2.5dvh, 1.15rem) !important; }
+    html body #seccion-entreno #widget-registro button[onclick="addWorkout()"] { padding: clamp(0.6rem, 2dvh, 1.05rem) 0 !important; font-size: clamp(0.95rem, 2.5dvh, 1.15rem) !important; }
+    html body #seccion-entreno #cajitas-ia > details > summary .caja-icono { font-size: clamp(1.8rem, 5.5dvh, 2.6rem) !important; }
+    html body #seccion-entreno #desplegable-descanso > summary .caja-icono { font-size: clamp(1.6rem, 4.8dvh, 2.4rem) !important; }
+    /* --- Peso (comida + peso) --- */
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > #btn-anadir-fila { display: block; flex: 0 0 auto; height: clamp(2.6rem, 6.5dvh, 3.3rem);
+      font-size: clamp(0.95rem, 2.4dvh, 1.1rem); background: linear-gradient(135deg, #7dd3fc, #38bdf8); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.25) inset; }
+    html body[data-pestana="nutri"]:has(#seccion-nutri:not(.anadiendo)) .fab-comida { display: none; }
+    html body[data-pestana="nutri"]:has(#seccion-nutri.anadiendo) #seccion-peso { display: none !important; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) #hero-sub { display: none; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) #hero-macros { padding-top: clamp(0.4rem, 1.4dvh, 0.75rem) !important; }
+    html body[data-pestana="nutri"] #peso-texto { font-size: clamp(0.78rem, 2dvh, 0.9rem) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) { padding: clamp(0.4rem, 1.1dvh, 0.7rem) !important; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > * + * { margin-top: clamp(0.35rem, 1.1dvh, 0.75rem) !important; }
+    html body[data-pestana="nutri"] #seccion-peso { margin-top: clamp(0.35rem, 1dvh, 0.6rem) !important; padding: clamp(0.4rem, 1.1dvh, 0.7rem) !important; }
+    html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: clamp(2rem, 7.5dvh, 3.6rem) !important; }
+    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: clamp(2.1rem, 8.5dvh, 4rem) !important; }
+    html body[data-pestana="nutri"] #hero-anillo svg { width: clamp(52px, 9dvh, 68px); height: clamp(52px, 9dvh, 68px); }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) { flex: 1.25 1 auto; }
+    html body[data-pestana="nutri"] #seccion-nutri:not(.anadiendo) > #hero-kcal { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding-top: clamp(0.6rem, 2dvh, 1.2rem) !important; padding-bottom: clamp(0.6rem, 2dvh, 1.2rem) !important; }
+    html body[data-pestana="nutri"] #seccion-nutri > #bloque-agua { flex: 0 0 auto; padding-top: clamp(0.45rem, 1.4dvh, 0.9rem) !important; padding-bottom: clamp(0.45rem, 1.4dvh, 0.9rem) !important; }
+    html body[data-pestana="nutri"] #seccion-nutri #bloque-agua button { height: clamp(2.4rem, 6.2dvh, 3.1rem) !important; }
+    html body[data-pestana="nutri"] #hero-kcal .hero-num { font-size: clamp(2.3rem, 7.5dvh, 3.6rem) !important; }
+    html body[data-pestana="nutri"] #seccion-peso { flex: 1 1 auto; padding-bottom: 0.7rem !important; }
+    html body[data-pestana="nutri"] #seccion-peso > #peso-hero { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly;
+      padding-top: clamp(0.6rem, 2dvh, 1.25rem) !important; padding-bottom: clamp(0.6rem, 2dvh, 1.25rem) !important; }
+    html body[data-pestana="nutri"] #peso-hero > * + * { margin-top: clamp(0.35rem, 1.2dvh, 0.85rem) !important; }
+    html body[data-pestana="nutri"] #peso-hero #peso-actual { font-size: clamp(2.5rem, 8.5dvh, 4rem) !important; }
+    html body[data-pestana="nutri"] #peso-hero #peso-meta-boton { font-size: clamp(1.3rem, 4dvh, 1.9rem) !important; }
+    html body[data-pestana="nutri"] #peso-hoy-input, html body[data-pestana="nutri"] #peso-hero button[onclick="guardarPesoHoy()"] { height: clamp(2.6rem, 6.5dvh, 3.4rem) !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -965,6 +1023,9 @@
         <button onclick="alternarMetaAgua()" title="Cambiar meta diaria" class="mini shrink-0 h-9 w-9 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg text-xs">🎯</button>
       </div>
     </div>
+
+    <!-- NUEVO v101: «+ Añadir comida» dentro de la pantalla (ya no flota tapando el peso). Mismo botón de siempre. -->
+    <button id="btn-anadir-fila" onclick="abrirAnadirComida()" class="hidden w-full rounded-2xl font-extrabold text-slate-950">+ Añadir comida</button>
 
     <!-- NUEVO: PANEL DE CAJITAS (3 columnas, icono + etiqueta). La que abras se despliega a todo el ancho. -->
     <div id="cajitas-nutri-arriba" class="cajitas cajitas-4 widget grid grid-cols-4 gap-1.5">
@@ -8577,7 +8638,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v100';
+    const VERSION_APP = 'v101';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
