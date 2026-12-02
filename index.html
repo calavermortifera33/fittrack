@@ -705,6 +705,11 @@
     html body .ini-verde { background: linear-gradient(155deg, rgba(110, 231, 183, 0.20), rgba(20, 26, 38, 0.40) 60%); }
     html body button.ini-tarjeta:active { transform: scale(0.985); }
     html body .ini-tarjeta.flex { display: flex; }
+    html body #ini-grafica[data-quitada] { display: none !important; }
+    html body #ini-agua.abierta { border-color: rgba(125, 211, 252, 0.55); box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.25), 0 6px 18px rgba(0, 0, 0, 0.25); }
+    html body #ini-agua.abierta #ini-agua-num { font-size: 2rem; }
+    html body #ini-agua.abierta { order: -1; }
+    html body .grid:has(> #ini-agua.abierta) > #ini-peso { grid-column: span 2 / span 2; }
     html body #seccion-inicio { padding-bottom: 0.5rem; }
     html body .ini-chip { font-size: 12px; font-weight: 700; color: #fde68a; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.30); border-radius: 9999px; padding: 0.3rem 0.65rem; }
     html body #barra-pestanas > .tab-inicio.activa { color: #fde68a; }
@@ -854,11 +859,18 @@
         <span class="block h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><span id="ini-peso-barra" class="block h-full rounded-full bg-violet-400" style="width:0%"></span></span>
         <span id="ini-peso-texto" class="block text-[11px] text-slate-400 leading-tight">Apunta tu peso</span>
       </button>
-      <div id="ini-agua" class="ini-tarjeta ini-azul">
-        <span class="block text-[12px] text-slate-400 font-semibold">💧 Agua</span>
+      <!-- MEJORADO v99: toca la tarjeta y se abre (a todo el ancho) con los botones para sumar o quitar agua -->
+      <div id="ini-agua" onclick="alternarAguaInicio(event)" role="button" tabindex="0" aria-expanded="false" class="ini-tarjeta ini-azul cursor-pointer">
+        <span class="flex items-center justify-between"><span class="text-[12px] text-slate-400 font-semibold">💧 Agua</span><span id="ini-agua-flecha" class="text-[11px] text-slate-500">toca ▾</span></span>
         <span class="block"><b id="ini-agua-num" class="text-2xl font-extrabold text-slate-50">0</b> <span id="ini-agua-meta" class="text-xs text-slate-400">/ 2000 ml</span></span>
         <span class="block h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><span id="ini-agua-barra" class="block h-full rounded-full bg-sky-400" style="width:0%"></span></span>
-        <button onclick="sumarAgua(250)" class="mini w-full h-8 mt-0.5 rounded-lg bg-sky-400/90 hover:bg-sky-300 text-slate-950 text-xs font-bold">+250 ml</button>
+        <span id="ini-agua-texto" class="block text-[11px] text-slate-400 leading-tight">Toca para sumar o quitar</span>
+        <div id="ini-agua-panel" class="hidden grid grid-cols-4 gap-1.5 mt-2">
+          <button onclick="event.stopPropagation(); sumarAgua(-250)" class="mini h-11 rounded-xl bg-slate-800 border border-slate-600 text-slate-100 text-sm font-bold">−250</button>
+          <button onclick="event.stopPropagation(); sumarAgua(250)" class="mini h-11 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold">+250</button>
+          <button onclick="event.stopPropagation(); sumarAgua(500)" class="mini h-11 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold">+500</button>
+          <button onclick="event.stopPropagation(); sumarAgua(750)" class="mini h-11 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold">+750</button>
+        </div>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-2">
@@ -873,7 +885,7 @@
         <span id="ini-semana-texto" class="block text-[11px] text-slate-400 leading-tight"></span>
       </button>
     </div>
-    <div id="ini-grafica" class="ini-tarjeta">
+    <div id="ini-grafica" data-quitada="1" class="ini-tarjeta hidden">
       <div class="flex items-baseline justify-between"><span class="text-[12px] text-slate-400 font-semibold">🍽️ Calorías, últimos 7 días</span><span id="ini-media" class="text-[11px] text-slate-500"></span></div>
       <div id="ini-barras" class="grid grid-cols-7 gap-1.5 items-end h-24 mt-2"></div>
     </div>
@@ -5634,6 +5646,20 @@
       const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + dias);
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
+    // NUEVO v99: abre/cierra la tarjeta de agua de Inicio (como los desplegables de Entreno)
+    function alternarAguaInicio(ev) {
+      try {
+        const caja = document.getElementById('ini-agua');
+        const abierta = !caja.classList.contains('abierta');
+        caja.classList.toggle('abierta', abierta);
+        caja.classList.toggle('col-span-2', abierta);
+        caja.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+        document.getElementById('ini-agua-panel').classList.toggle('hidden', !abierta);
+        document.getElementById('ini-agua-texto').classList.toggle('hidden', abierta);
+        document.getElementById('ini-agua-flecha').textContent = abierta ? 'cerrar ▴' : 'toca ▾';
+        if (abierta && navigator.vibrate) navigator.vibrate(15);
+      } catch (e) { /* nada */ }
+    }
     function pintarInicio() {
       const fecha = fechaSeleccionada(), esHoy = fecha === hoy();
       // Saludo
@@ -8533,7 +8559,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v98';
+    const VERSION_APP = 'v99';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
