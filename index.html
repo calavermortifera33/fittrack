@@ -707,9 +707,10 @@
     html body .ini-tarjeta.flex { display: flex; }
     html body #ini-grafica[data-quitada] { display: none !important; }
     html body #ini-agua.abierta { border-color: rgba(125, 211, 252, 0.55); box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.25), 0 6px 18px rgba(0, 0, 0, 0.25); }
-    html body #ini-agua.abierta #ini-agua-num { font-size: 2rem; }
-    html body #ini-agua.abierta { order: -1; }
-    html body .grid:has(> #ini-agua.abierta) > #ini-peso { grid-column: span 2 / span 2; }
+    html body #ini-agua.abierta #ini-agua-num { font-size: clamp(1.1rem, 3.4dvh, 1.6rem) !important; }
+    /* MEJORADO v103: se abre DENTRO de su tarjeta (sin crecer), así Inicio nunca necesita scroll */
+    html body #ini-agua.abierta span:has(> #ini-agua-barra), html body #ini-agua.abierta #ini-agua-linea { display: none; }
+    html body #ini-agua.abierta #ini-agua-panel > button { height: clamp(2rem, 5.2dvh, 2.75rem) !important; font-size: clamp(0.8rem, 2dvh, 0.95rem) !important; }
     html body #seccion-inicio { padding-bottom: 0.5rem; }
     html body .ini-chip { font-size: 12px; font-weight: 700; color: #fde68a; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.30); border-radius: 9999px; padding: 0.3rem 0.65rem; }
     html body #barra-pestanas > .tab-inicio.activa { color: #fde68a; }
@@ -894,6 +895,12 @@
     html body[data-pestana="nutri"] #hero-macros p:first-child { font-size: clamp(0.8rem, 2.3dvh, 1.05rem) !important; }
     html body[data-pestana="nutri"] #hero-macros .h-1\.5 { height: clamp(0.4rem, 1.2dvh, 0.65rem) !important; margin: clamp(0.3rem, 1dvh, 0.6rem) 0 !important; }
     html body[data-pestana="nutri"] #hero-macros p:last-child { font-size: clamp(0.85rem, 2.6dvh, 1.25rem) !important; }
+    /* NUEVO v103: Inicio sin scroll también en móviles pequeños */
+    html body #seccion-inicio > * + * { margin-top: clamp(0.3rem, 1.1dvh, 0.5rem) !important; }
+    html body #seccion-inicio > .grid { gap: clamp(0.3rem, 1.1dvh, 0.5rem) !important; }
+    html body #seccion-inicio .ini-tarjeta { padding: clamp(0.45rem, 1.5dvh, 0.75rem) clamp(0.6rem, 2dvw, 0.85rem) !important; }
+    html body #seccion-inicio #ini-anillo svg { width: clamp(60px, 11dvh, 82px); height: clamp(60px, 11dvh, 82px); }
+    html body #seccion-inicio #ini-hola { font-size: clamp(0.95rem, 2.6dvh, 1.125rem); }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen min-h-[100svh] w-full max-w-md mx-auto px-3 sm:px-4 py-3">
@@ -956,10 +963,10 @@
       <!-- MEJORADO v99: toca la tarjeta y se abre (a todo el ancho) con los botones para sumar o quitar agua -->
       <div id="ini-agua" onclick="alternarAguaInicio(event)" role="button" tabindex="0" aria-expanded="false" class="ini-tarjeta ini-azul cursor-pointer">
         <span class="flex items-center justify-between"><span class="text-[12px] text-slate-400 font-semibold">💧 Agua</span><span id="ini-agua-flecha" class="text-[11px] text-slate-500">toca ▾</span></span>
-        <span class="block"><b id="ini-agua-num" class="text-2xl font-extrabold text-slate-50">0</b> <span id="ini-agua-meta" class="text-xs text-slate-400">/ 2000 ml</span></span>
+        <span id="ini-agua-linea" class="block"><b id="ini-agua-num" class="text-2xl font-extrabold text-slate-50">0</b> <span id="ini-agua-meta" class="text-xs text-slate-400">/ 2000 ml</span></span>
         <span class="block h-1.5 my-1 bg-slate-800 rounded-full overflow-hidden"><span id="ini-agua-barra" class="block h-full rounded-full bg-sky-400" style="width:0%"></span></span>
         <span id="ini-agua-texto" class="block text-[11px] text-slate-400 leading-tight">Toca para sumar o quitar</span>
-        <div id="ini-agua-panel" class="hidden grid grid-cols-4 gap-1.5 mt-2">
+        <div id="ini-agua-panel" class="hidden grid grid-cols-2 gap-1.5 mt-1.5">
           <button onclick="event.stopPropagation(); sumarAgua(-250)" class="mini h-11 rounded-xl bg-slate-800 border border-slate-600 text-slate-100 text-sm font-bold">−250</button>
           <button onclick="event.stopPropagation(); sumarAgua(250)" class="mini h-11 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold">+250</button>
           <button onclick="event.stopPropagation(); sumarAgua(500)" class="mini h-11 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold">+500</button>
@@ -5744,16 +5751,22 @@
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
     // NUEVO v99: abre/cierra la tarjeta de agua de Inicio (como los desplegables de Entreno)
+    function pintarFlechaAgua() {
+      try {
+        const abierta = document.getElementById('ini-agua').classList.contains('abierta');
+        const ml = leerAgua()[fechaSeleccionada()] || 0;
+        document.getElementById('ini-agua-flecha').textContent = abierta ? `${ml.toLocaleString('es-ES')} ml · ▴` : 'toca ▾';
+      } catch (e) { /* nada */ }
+    }
     function alternarAguaInicio(ev) {
       try {
         const caja = document.getElementById('ini-agua');
         const abierta = !caja.classList.contains('abierta');
         caja.classList.toggle('abierta', abierta);
-        caja.classList.toggle('col-span-2', abierta);
         caja.setAttribute('aria-expanded', abierta ? 'true' : 'false');
         document.getElementById('ini-agua-panel').classList.toggle('hidden', !abierta);
         document.getElementById('ini-agua-texto').classList.toggle('hidden', abierta);
-        document.getElementById('ini-agua-flecha').textContent = abierta ? 'cerrar ▴' : 'toca ▾';
+        pintarFlechaAgua();
         if (abierta && navigator.vibrate) navigator.vibrate(15);
       } catch (e) { /* nada */ }
     }
@@ -5789,6 +5802,7 @@
         document.getElementById('ini-agua-num').textContent = ml.toLocaleString('es-ES');
         document.getElementById('ini-agua-meta').textContent = `/ ${meta.toLocaleString('es-ES')} ml`;
         document.getElementById('ini-agua-barra').style.width = Math.min(100, ml / meta * 100).toFixed(0) + '%';
+        pintarFlechaAgua();
       } catch (e) { /* nada */ }
       // Peso
       try {
@@ -8652,7 +8666,7 @@
       });
     }
     // NUEVO v90: versión visible en Ajustes y botón para forzar la actualización.
-    const VERSION_APP = 'v102';
+    const VERSION_APP = 'v103';
     try { document.getElementById('version-app').textContent = 'FitTrack ' + VERSION_APP; } catch (e) { /* nada */ }
     async function buscarActualizacion() {
       const el = document.getElementById('version-app');
